@@ -623,9 +623,110 @@ paths:
               type: object
               properties:
                 limit: {type: integer, minimum: 1, maximum: 1000}
+                version_id: {type: string, description: 已发布数据集的指定版本；缺省为当前可见版本}
       responses:
         "200": {description: 预览}
         "502": {description: 预览失败}
+
+  /datasets/{datasetId}/versions:
+    get:
+      tags: [datasets]
+      summary: 列出版本（含失败的暂存记录）；current_version_id 只指向校验成功的可见版本
+      operationId: listDatasetVersions
+      security: [{bearerAuth: []}]
+      parameters: [{name: datasetId, in: path, required: true, schema: {type: string}}]
+      responses:
+        "200": {description: 版本列表}
+
+  /datasets/{datasetId}/publish:
+    post:
+      tags: [datasets]
+      summary: 从成功运行的节点产物发布新版本（先暂存校验，成功后再切换可见指针；失败保留旧版本）
+      operationId: publishDatasetVersion
+      security: [{bearerAuth: []}]
+      parameters: [{name: datasetId, in: path, required: true, schema: {type: string}}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [run_id, node_id]
+              properties:
+                run_id: {type: string}
+                node_id: {type: string}
+                port: {type: string, default: out}
+      responses:
+        "201": {description: 已发布}
+        "409": {description: 发布失败，已保留旧版本}
+
+  /workflows/{workflowId}/bindings:
+    get:
+      tags: [datasets]
+      summary: 列出工作流的数据集版本绑定
+      operationId: listBindings
+      security: [{bearerAuth: []}]
+      parameters: [{$ref: "#/components/parameters/WorkflowId"}]
+      responses:
+        "200": {description: 绑定列表}
+    post:
+      tags: [datasets]
+      summary: 绑定下游工作流到固定版本或最新已发布版本
+      operationId: upsertBinding
+      security: [{bearerAuth: []}]
+      parameters: [{$ref: "#/components/parameters/WorkflowId"}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [dataset_id, mode]
+              properties:
+                dataset_id: {type: string}
+                mode: {type: string, enum: [fixed, latest]}
+                fixed_version_id: {type: string}
+      responses:
+        "200": {description: 已保存绑定}
+
+  /bindings/{bindingId}/resolve:
+    post:
+      tags: [datasets]
+      summary: 解析绑定并记录实际版本
+      operationId: resolveBinding
+      security: [{bearerAuth: []}]
+      parameters: [{name: bindingId, in: path, required: true, schema: {type: string}}]
+      responses:
+        "200": {description: 解析结果}
+
+  /projects/{projectId}/artifacts/prune/plan:
+    post:
+      tags: [runs]
+      summary: 生成清理计划（已发布数据、被引用或已锁定产物不会列入删除候选）
+      operationId: createPrunePlan
+      security: [{bearerAuth: []}]
+      parameters: [{$ref: "#/components/parameters/ProjectId"}]
+      responses:
+        "201": {description: 清理计划}
+
+  /projects/{projectId}/artifacts/prune:
+    post:
+      tags: [runs]
+      summary: 按计划执行清理，拒绝删除已发布数据
+      operationId: applyPrunePlan
+      security: [{bearerAuth: []}]
+      parameters: [{$ref: "#/components/parameters/ProjectId"}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [plan_id]
+              properties:
+                plan_id: {type: string}
+      responses:
+        "200": {description: 清理结果}
 
   /workflows/{workflowId}/preview:
     post:

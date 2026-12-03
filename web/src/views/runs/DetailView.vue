@@ -5,7 +5,7 @@ import { api, getToken, type ApiError } from "@/api/client";
 
 type Node = { node_id: string; type?: string | null; status: string; error?: string | null; row_count?: number | null };
 type Artifact = { node_id: string; port: string; state: string; state_label?: string; state_note?: string; uri: string; row_count?: number | null };
-type Run = { id: string; status: string; error?: string | null; pinned?: boolean; nodes?: Node[]; parent_run_id?: string | null };
+type Run = { id: string; project_id: string; status: string; error?: string | null; pinned?: boolean; nodes?: Node[]; parent_run_id?: string | null };
 
 const route = useRoute();
 const runId = computed(() => String(route.params.id));
@@ -14,6 +14,12 @@ const artifacts = ref<Artifact[]>([]);
 const error = ref("");
 const sseStatus = ref("未连接");
 const events = ref<{ sequence: number; type?: string; status?: string; node_id?: string }[]>([]);
+const publishOpen = ref(false);
+const publishing = ref(false);
+const publishName = ref("");
+const publishTarget = ref("");
+const publishArt = ref("");
+const publishedSets = ref<{ id: string; name: string; type: string }[]>([]);
 let stop = false;
 let lastSeq = 0;
 let timer: number | undefined;
@@ -38,6 +44,44 @@ async function pin(on: boolean): Promise<void> {
 
 async function cancel(): Promise<void> {
   run.value = await api<Run>(`/api/v1/runs/${runId.value}/cancel`, { method: "POST" });
+}
+
+async function openPublish(): Promise<void> {
+  error.value = "";
+  publishName.value = "运行结果发布";
+  publishTarget.value = "";
+  publishArt.value = artifacts.value[0] ? artifacts.value[0].node_id + "::" + artifacts.value[0].port : "";
+  if (run.value) {
+    const ds = await api<{ items: { id: string; name: string; type: string }[] }>(`/api/v1/projects/${run.value.project_id}/datasets`);
+    publishedSets.value = (ds.items ?? []).filter((d) => d.type === "etl.published");
+  }
+  publishOpen.value = true;
+}
+
+async function publishFromRun(): Promise<void> {
+  if (!run.value) return;
+  publishing.value = true;
+  error.value = "";
+  try {
+    let dsId = publishTarget.value;
+    if (!dsId) {
+      const created = await api<{ id: string }>(`/api/v1/projects/${run.value.project_id}/datasets`, {
+        method: "POST",
+        body: JSON.stringify({ name: publishName.value || "运行结果发布", type: "etl.published", resource_spec: {} }),
+      });
+      dsId = created.id;
+    }
+    const [nodeId, port] = publishArt.value.split("::");
+    await api(`/api/v1/datasets/${dsId}/publish`, {
+      method: "POST",
+      body: JSON.stringify({ run_id: run.value.id, node_id: nodeId, port: port || "out" }),
+    });
+    publishOpen.value = false;
+  } catch (e) {
+    error.value = (e as ApiError).message ?? "发布失败";
+  } finally {
+    publishing.value = false;
+  }
 }
 
 async function resume(): Promise<void> {
@@ -118,6 +162,7 @@ onUnmounted(() => {
       <el-button data-testid="run-pin" @click="pin(!run.pinned)">{{ run.pinned ? "取消锁定" : "锁定产物" }}</el-button>
       <el-button data-testid="run-cancel" :disabled="run.status !== 'running' && run.status !== 'queued'" @click="cancel">取消</el-button>
       <el-button data-testid="run-resume" @click="resume">从失败节点恢复</el-button>
+      <el-button data-testid="run-publish" :disabled="run.status !== 'succeeded'" @click="openPublish">发布为数据集</el-button>
     </div>
     <h3>节点状态</h3>
     <el-table :data="run.nodes ?? []" size="small" border data-testid="run-nodes">
@@ -140,6 +185,32 @@ onUnmounted(() => {
       </el-table-column>
     </el-table>
     <p class="hint">断线会自动重连并使用 Last-Event-ID 续传，已收到的事件不会丢失。过期或归档失败的产物不会去实时源重查。</p>
+    <el-dialog v-model="publishOpen" title="发布为数据集" width="520px">
+      <p class="hint">保存草稿、发布工作流、执行和发布数据集是四个独立动作。发布先写入暂存，成功后再切换可见版本。</p>
+      <el-form label-position="top">
+        <el-form-item label="发布到已有数据集（可选）">
+          <div data-testid="run-publish-target">
+            <el-select v-model="publishTarget" clearable placeholder="新建一个发布结果数据集" style="width: 100%">
+              <el-option v-for="d in publishedSets" :key="d.id" :label="d.name" :value="d.id" />
+            </el-select>
+          </div>
+        </el-form-item>
+        <el-form-item v-if="!publishTarget" label="新数据集名称" required>
+          <el-input v-model="publishName" data-testid="run-publish-name" />
+        </el-form-item>
+        <el-form-item label="节点与端口" required>
+          <div data-testid="run-publish-artifact">
+            <el-select v-model="publishArt" style="width: 100%">
+              <el-option v-for="a in artifacts" :key="a.node_id + '::' + a.port" :label="a.node_id + ' / ' + a.port" :value="a.node_id + '::' + a.port" />
+            </el-select>
+          </div>
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="publishOpen = false">取消</el-button>
+        <el-button type="primary" :loading="publishing" data-testid="run-publish-submit" @click="publishFromRun">发布</el-button>
+      </template>
+    </el-dialog>
   </div>
 </template>
 

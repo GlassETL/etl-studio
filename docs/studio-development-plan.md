@@ -11,7 +11,7 @@
 | M10 配置交互 | 已完成 | 报告 docs/reports/m10-config.md |
 | M11 预览 | 已完成 | 报告 docs/reports/m11-preview.md |
 | M12 运行中心 | 已完成 | 报告 docs/reports/m12-run-center.md |
-| M13 数据集发布 | 未开始 | |
+| M13 数据集发布 | 已验收 | 2026-12-03 19:00 Asia/Shanghai，报告 docs/reports/m13-dataset-publish.md |
 | M14 调度 | 未开始 | |
 | M15 企业协作 | 未开始 | |
 | M16 数据治理 | 未开始 | |

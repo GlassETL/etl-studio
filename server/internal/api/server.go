@@ -94,6 +94,13 @@ func (s *Server) Router() *gin.Engine {
 	auth.GET("/datasets/:datasetId", s.getDataset)
 	auth.GET("/datasets/:datasetId/schema", s.datasetSchema)
 	auth.POST("/datasets/:datasetId/preview", s.datasetPreview)
+	auth.GET("/datasets/:datasetId/versions", s.listDatasetVersions)
+	auth.POST("/datasets/:datasetId/publish", s.publishDatasetVersion)
+	auth.GET("/workflows/:workflowId/bindings", s.listBindings)
+	auth.POST("/workflows/:workflowId/bindings", s.upsertBinding)
+	auth.POST("/bindings/:bindingId/resolve", s.resolveBinding)
+	auth.POST("/projects/:projectId/artifacts/prune/plan", s.createPrunePlan)
+	auth.POST("/projects/:projectId/artifacts/prune", s.applyPrunePlan)
 	auth.GET("/projects/:projectId/workflows", s.listWorkflows)
 	auth.POST("/projects/:projectId/workflows", s.createWorkflow)
 	auth.POST("/projects/:projectId/workflows/import", s.importWorkflow)
@@ -715,6 +722,7 @@ func (s *Server) createRun(c *gin.Context) {
 		return
 	}
 	s.Store.Audit(c.Request.Context(), currentUser(c).ID, wf.ProjectID, "run.create", run.ID, "ok", rid(c))
+	s.recordRunInputs(c.Request.Context(), run)
 	s.Worker.Start(worker.Job{RunID: run.ID, ProjectID: wf.ProjectID, Definition: ver.Definition})
 	c.JSON(http.StatusCreated, run)
 }
@@ -724,7 +732,14 @@ func (s *Server) getRun(c *gin.Context) {
 	if !ok {
 		return
 	}
-	c.JSON(http.StatusOK, run)
+	inputs, _ := s.Store.RunInputs(c.Request.Context(), run.ID)
+	c.JSON(http.StatusOK, gin.H{
+		"id": run.ID, "engine_run_id": run.EngineRunID, "workflow_id": run.WorkflowID,
+		"workflow_version_id": run.WorkflowVersionID, "parent_run_id": run.ParentRunID,
+		"project_id": run.ProjectID, "status": run.Status, "error": run.Error, "pinned": run.Pinned,
+		"started_at": run.StartedAt, "finished_at": run.FinishedAt, "created_at": run.CreatedAt,
+		"nodes": run.Nodes, "inputs": inputs,
+	})
 }
 
 func (s *Server) runAccess(c *gin.Context, need string) (*store.Run, bool) {
@@ -822,6 +837,7 @@ func (s *Server) listArtifacts(c *gin.Context) {
 		s.fail(c, http.StatusInternalServerError, "INTERNAL", "读取产物索引失败")
 		return
 	}
+	items = s.mergeSinkArtifacts(c.Request.Context(), run, items)
 	out := make([]gin.H, 0, len(items))
 	for _, it := range items {
 		out = append(out, gin.H{

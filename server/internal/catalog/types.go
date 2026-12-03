@@ -72,5 +72,6 @@ func DatasetTypes() []DatasetType {
 		{Type: "mongodb.collection", TitleZH: "MongoDB 集合", Category: "connection", NeedsConn: true, ConnType: "mongodb", Description: "选择 MongoDB 集合并预览为表格。", Fields: []Field{{Name: "database", LabelZH: "数据库", Widget: "text"}, {Name: "collection", LabelZH: "集合", Widget: "resource-select", Required: true}}},
 		{Type: "feishu.bitable", TitleZH: "飞书多维表格", Category: "connection", NeedsConn: true, ConnType: "feishu", Description: "选择飞书多维表格中的一张数据表。", Fields: []Field{{Name: "app_token", LabelZH: "多维表格 App Token", Widget: "text", Required: true}, {Name: "table_id", LabelZH: "数据表 ID", Widget: "text", Required: true}}},
 		{Type: "feishu.sheet", TitleZH: "飞书电子表格", Category: "connection", NeedsConn: true, ConnType: "feishu", Description: "选择飞书电子表格中的工作表。", Fields: []Field{{Name: "spreadsheet_token", LabelZH: "电子表格 Token", Widget: "text", Required: true}, {Name: "sheet_id", LabelZH: "工作表 ID（可选）", Widget: "text"}}},
+		{Type: "etl.published", TitleZH: "ETL 发布结果", Category: "published", Description: "把一次成功运行的节点产物发布为可复用的版本化数据集。发布失败时仍使用旧版本。", Fields: []Field{{Name: "run_id", LabelZH: "来源运行", Widget: "run-select", Required: true}, {Name: "node_id", LabelZH: "节点", Widget: "text", Required: true, Example: "output"}, {Name: "port", LabelZH: "端口", Widget: "text", Required: false, Example: "out"}}},
 	}
 }

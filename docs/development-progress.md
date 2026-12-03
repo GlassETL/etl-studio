@@ -24,6 +24,26 @@
 
 已完成并通过验收（2026-12-03 Asia/Shanghai）。报告见 [m9-canvas.md](reports/m9-canvas.md)。
 
+## M10 配置交互
+
+已完成并通过验收（2026-12-03 Asia/Shanghai）。报告见 [m10-config.md](reports/m10-config.md)。对应提交：`2da9790`。
+
+## M11 预览
+
+已完成并通过验收（2026-12-03 Asia/Shanghai）。报告见 [m11-preview.md](reports/m11-preview.md)。对应提交：`b112345`。
+
+## M12 运行中心
+
+已完成并通过验收（2026-12-03 Asia/Shanghai）。报告见 [m12-run-center.md](reports/m12-run-center.md)。对应提交：`4c94229`。
+
+## M13 数据集发布
+
+已完成并通过验收（2026-12-03 19:00 Asia/Shanghai）。报告见 [m13-dataset-publish.md](reports/m13-dataset-publish.md)。
+
+- 版本化发布：先暂存校验再切换可见指针；失败时旧版本仍可用
+- 下游可绑定固定版本或最新已发布版本，运行记录实际解析版本
+- 清理计划不会删除已发布副本
+
 ## 后续
 
-M10 起完善配置交互（字段选择、Filter/Join/Aggregate/Allocation 表单，配置符合引擎 schema）。
+M14 调度（cron、时区、依赖、队列、Worker 租约/并发；重复投递防护、取消、重叠限制、宕机状态修复；不盲目重试 Sink）。

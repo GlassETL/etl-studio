@@ -218,7 +218,7 @@ func (s *Server) datasetSchema(c *gin.Context) {
 	if !ok {
 		return
 	}
-	res, err := s.previewDataset(c, d, 1)
+	res, err := s.previewDataset(c, d, 1, "")
 	if err != nil {
 		s.fail(c, http.StatusBadGateway, "PREVIEW_FAILED", err.Error())
 		return
@@ -236,7 +236,8 @@ func (s *Server) datasetPreview(c *gin.Context) {
 	}
 	limit := 100
 	var req struct {
-		Limit int `json:"limit"`
+		Limit     int    `json:"limit"`
+		VersionID string `json:"version_id"`
 	}
 	_ = c.ShouldBindJSON(&req)
 	if req.Limit > 0 {
@@ -247,20 +248,28 @@ func (s *Server) datasetPreview(c *gin.Context) {
 			limit = n
 		}
 	}
-	res, err := s.previewDataset(c, d, limit)
+	versionID := req.VersionID
+	if versionID == "" {
+		versionID = c.Query("version_id")
+	}
+	res, err := s.previewDataset(c, d, limit, versionID)
 	if err != nil {
 		s.fail(c, http.StatusBadGateway, "PREVIEW_FAILED", err.Error())
 		return
 	}
-	if raw, err := json.Marshal(res.Schema); err == nil {
-		_, _ = s.Store.SaveDatasetSchema(c.Request.Context(), d.ID, raw)
+	if d.Type != "etl.published" {
+		if raw, err := json.Marshal(res.Schema); err == nil {
+			_, _ = s.Store.SaveDatasetSchema(c.Request.Context(), d.ID, raw)
+		}
 	}
 	c.JSON(http.StatusOK, res)
 }
 
-func (s *Server) previewDataset(c *gin.Context, d *store.Dataset, limit int) (*preview.Result, error) {
+func (s *Server) previewDataset(c *gin.Context, d *store.Dataset, limit int, versionID string) (*preview.Result, error) {
 	spec := mapCfg(d.ResourceSpec)
 	switch d.Type {
+	case "etl.published":
+		return s.previewPublished(c.Request.Context(), d, versionID, limit)
 	case "file.csv", "file.parquet", "file.excel", "file.json":
 		path := str(spec, "path")
 		if path == "" {
@@ -459,7 +468,7 @@ func validConnType(t string) bool {
 
 func validDatasetType(t string) bool {
 	switch t {
-	case "file.csv", "file.parquet", "file.excel", "file.json", "mysql.table", "mongodb.collection", "feishu.bitable", "feishu.sheet":
+	case "file.csv", "file.parquet", "file.excel", "file.json", "mysql.table", "mongodb.collection", "feishu.bitable", "feishu.sheet", "etl.published":
 		return true
 	default:
 		return false
