@@ -441,7 +441,7 @@ type pruneItem struct {
 
 func (s *Server) createPrunePlan(c *gin.Context) {
 	pid := c.Param("projectId")
-	if _, ok := s.member(c, pid, "write"); !ok {
+	if _, ok := s.member(c, pid, "admin"); !ok {
 		return
 	}
 	protected, err := s.Store.ProtectedStorageRefs(c.Request.Context(), pid)
@@ -498,7 +498,7 @@ func (s *Server) createPrunePlan(c *gin.Context) {
 
 func (s *Server) applyPrunePlan(c *gin.Context) {
 	pid := c.Param("projectId")
-	if _, ok := s.member(c, pid, "write"); !ok {
+	if _, ok := s.member(c, pid, "admin"); !ok {
 		return
 	}
 	var req struct {

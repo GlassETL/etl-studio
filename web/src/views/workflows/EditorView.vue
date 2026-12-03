@@ -181,6 +181,7 @@ async function save(): Promise<void> {
     notice.value = "草稿已保存。布局与执行定义已分开存储。";
   } catch (e) {
     error.value = (e as ApiError).message ?? "保存失败";
+    if ((e as ApiError).code === "REVISION_CONFLICT") notice.value = "请先重新加载草稿再保存，以免覆盖他人修改。";
   } finally {
     saving.value = false;
   }

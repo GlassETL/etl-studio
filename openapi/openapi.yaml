@@ -799,6 +799,70 @@ paths:
       responses:
         "200": {description: 已删除}
 
+  /projects/{projectId}/members:
+    get:
+      tags: [projects]
+      summary: 列出项目成员
+      operationId: listMembers
+      security: [{bearerAuth: []}]
+      parameters: [{$ref: "#/components/parameters/ProjectId"}]
+      responses:
+        "200": {description: 成员列表}
+    post:
+      tags: [projects]
+      summary: 添加已注册用户为成员（admin/editor/viewer）
+      operationId: addMember
+      security: [{bearerAuth: []}]
+      parameters: [{$ref: "#/components/parameters/ProjectId"}]
+      responses:
+        "201": {description: 已添加}
+        "403": {description: 非管理员}
+
+  /projects/{projectId}/members/{userId}:
+    patch:
+      tags: [projects]
+      summary: 变更成员角色（不能更改所有者）
+      operationId: updateMember
+      security: [{bearerAuth: []}]
+      parameters:
+        - {$ref: "#/components/parameters/ProjectId"}
+        - {name: userId, in: path, required: true, schema: {type: string}}
+      responses:
+        "200": {description: 已更新}
+    delete:
+      tags: [projects]
+      summary: 移除成员（不能移除所有者）
+      operationId: removeMember
+      security: [{bearerAuth: []}]
+      parameters:
+        - {$ref: "#/components/parameters/ProjectId"}
+        - {name: userId, in: path, required: true, schema: {type: string}}
+      responses:
+        "200": {description: 已移除}
+
+  /projects/{projectId}/audit:
+    get:
+      tags: [projects]
+      summary: 项目审计记录（不含凭证）
+      operationId: listAudit
+      security: [{bearerAuth: []}]
+      parameters: [{$ref: "#/components/parameters/ProjectId"}]
+      responses:
+        "200": {description: 审计列表}
+
+  /workflows/{workflowId}/versions/{versionId}/restore:
+    post:
+      tags: [workflows]
+      summary: 把历史版本写入草稿（新修订），不改写已发布版本和历史运行
+      operationId: restoreVersionToDraft
+      security: [{bearerAuth: []}]
+      parameters:
+        - {$ref: "#/components/parameters/WorkflowId"}
+        - {name: versionId, in: path, required: true, schema: {type: string}}
+      responses:
+        "200": {description: 已写入草稿}
+        "409": {description: 修订冲突}
+
   /schedules/{scheduleId}/trigger:
     post:
       tags: [schedules]

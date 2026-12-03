@@ -101,6 +101,12 @@ func (s *Server) Router() *gin.Engine {
 	auth.POST("/bindings/:bindingId/resolve", s.resolveBinding)
 	auth.POST("/projects/:projectId/artifacts/prune/plan", s.createPrunePlan)
 	auth.POST("/projects/:projectId/artifacts/prune", s.applyPrunePlan)
+	auth.GET("/projects/:projectId/members", s.listMembers)
+	auth.POST("/projects/:projectId/members", s.addMember)
+	auth.PATCH("/projects/:projectId/members/:userId", s.updateMember)
+	auth.DELETE("/projects/:projectId/members/:userId", s.removeMember)
+	auth.GET("/projects/:projectId/audit", s.listAudit)
+	auth.POST("/workflows/:workflowId/versions/:versionId/restore", s.restoreVersionToDraft)
 	auth.GET("/projects/:projectId/schedules", s.listSchedules)
 	auth.POST("/projects/:projectId/schedules", s.createSchedule)
 	auth.GET("/schedules/:scheduleId", s.getSchedule)
@@ -219,6 +225,11 @@ func (s *Server) member(c *gin.Context, projectID, need string) (role string, ok
 	case "write":
 		if !store.CanWrite(role) {
 			s.fail(c, http.StatusForbidden, "FORBIDDEN", "当前角色无权修改该项目")
+			return role, false
+		}
+	case "admin":
+		if !store.CanAdmin(role) {
+			s.fail(c, http.StatusForbidden, "FORBIDDEN", "当前角色无权管理成员或执行清理")
 			return role, false
 		}
 	default:
@@ -580,6 +591,7 @@ func (s *Server) putDraft(c *gin.Context) {
 		s.fail(c, http.StatusInternalServerError, "INTERNAL", "保存草稿失败")
 		return
 	}
+	s.Store.Audit(c.Request.Context(), currentUser(c).ID, wf.ProjectID, "workflow.draft.save", wf.ID, "ok", rid(c))
 	c.JSON(http.StatusOK, d)
 }
 

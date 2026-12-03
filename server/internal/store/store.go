@@ -246,6 +246,10 @@ func CanWrite(role string) bool {
 	}
 }
 
+func CanAdmin(role string) bool {
+	return role == "owner" || role == "admin"
+}
+
 func (s *Store) Audit(ctx context.Context, actorID, projectID, action, resourceID, result, requestID string) {
 	_, _ = s.DB.ExecContext(ctx, `INSERT INTO audit_logs (actor_id, project_id, action, resource_id, result, request_id, created_at) VALUES (?,?,?,?,?,?,?)`,
 		nullStr(actorID), nullStr(projectID), action, nullStr(resourceID), result, nullStr(requestID), time.Now())
@@ -728,4 +732,114 @@ func (s *Store) MaxEventSequence(ctx context.Context, runID string) (int64, erro
 		return 0, nil
 	}
 	return n.Int64, nil
+}
+
+type Member struct {
+	UserID    string    `json:"user_id"`
+	Username  string    `json:"username"`
+	Role      string    `json:"role"`
+	CreatedAt time.Time `json:"created_at"`
+}
+
+type AuditEntry struct {
+	ID         int64     `json:"id"`
+	ActorID    *string   `json:"actor_id"`
+	ActorName  *string   `json:"actor_name,omitempty"`
+	ProjectID  *string   `json:"project_id"`
+	Action     string    `json:"action"`
+	ResourceID *string   `json:"resource_id"`
+	Result     string    `json:"result"`
+	RequestID  *string   `json:"request_id"`
+	CreatedAt  time.Time `json:"created_at"`
+}
+
+func (s *Store) ListMembers(ctx context.Context, projectID string) ([]Member, error) {
+	rows, err := s.DB.QueryContext(ctx, `SELECT m.user_id, u.username, m.role, m.created_at
+		FROM project_members m JOIN users u ON u.id=m.user_id
+		WHERE m.project_id=? ORDER BY m.created_at`, projectID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []Member
+	for rows.Next() {
+		var m Member
+		if err := rows.Scan(&m.UserID, &m.Username, &m.Role, &m.CreatedAt); err != nil {
+			return nil, err
+		}
+		out = append(out, m)
+	}
+	if out == nil {
+		out = []Member{}
+	}
+	return out, rows.Err()
+}
+
+func (s *Store) AddMember(ctx context.Context, projectID, userID, role string) error {
+	_, err := s.DB.ExecContext(ctx, `INSERT INTO project_members (project_id, user_id, role, created_at) VALUES (?,?,?,?)
+		ON DUPLICATE KEY UPDATE role=VALUES(role)`, projectID, userID, role, time.Now())
+	return err
+}
+
+func (s *Store) UpdateMemberRole(ctx context.Context, projectID, userID, role string) error {
+	res, err := s.DB.ExecContext(ctx, `UPDATE project_members SET role=? WHERE project_id=? AND user_id=?`, role, projectID, userID)
+	if err != nil {
+		return err
+	}
+	n, _ := res.RowsAffected()
+	if n == 0 {
+		return sql.ErrNoRows
+	}
+	return nil
+}
+
+func (s *Store) RemoveMember(ctx context.Context, projectID, userID string) error {
+	_, err := s.DB.ExecContext(ctx, `DELETE FROM project_members WHERE project_id=? AND user_id=?`, projectID, userID)
+	return err
+}
+
+func (s *Store) ListAudit(ctx context.Context, projectID string, limit int) ([]AuditEntry, error) {
+	if limit <= 0 || limit > 200 {
+		limit = 100
+	}
+	rows, err := s.DB.QueryContext(ctx, `SELECT a.id, a.actor_id, u.username, a.project_id, a.action, a.resource_id, a.result, a.request_id, a.created_at
+		FROM audit_logs a LEFT JOIN users u ON u.id=a.actor_id
+		WHERE a.project_id=? ORDER BY a.id DESC LIMIT ?`, projectID, limit)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []AuditEntry
+	for rows.Next() {
+		var e AuditEntry
+		var actorID, actorName, proj, res, req sql.NullString
+		if err := rows.Scan(&e.ID, &actorID, &actorName, &proj, &e.Action, &res, &e.Result, &req, &e.CreatedAt); err != nil {
+			return nil, err
+		}
+		if actorID.Valid {
+			v := actorID.String
+			e.ActorID = &v
+		}
+		if actorName.Valid {
+			v := actorName.String
+			e.ActorName = &v
+		}
+		if proj.Valid {
+			v := proj.String
+			e.ProjectID = &v
+		}
+		if res.Valid {
+			v := res.String
+			e.ResourceID = &v
+		}
+		if req.Valid {
+			v := req.String
+			e.RequestID = &v
+		}
+		out = append(out, e)
+	}
+	if out == nil {
+		out = []AuditEntry{}
+	}
+	return out, rows.Err()
 }

@@ -48,6 +48,10 @@
 
 已完成并通过验收（2026-12-03 19:07 Asia/Shanghai）。报告见 [m14-scheduling.md](reports/m14-scheduling.md)。
 
+## M15 企业协作
+
+已完成并通过验收（2026-12-03 19:11 Asia/Shanghai）。报告见 [m15-collaboration.md](reports/m15-collaboration.md)。
+
 ## 后续
 
-M15 企业协作（项目成员、细粒度权限、审计、乐观锁；两用户并发修改冲突；跨项目访问拒绝；敏感数据脱敏；关键操作审计）。
+M16 数据治理（资产依赖图、影响分析、可选 OpenMetadata；跨工作流血缘可查；未知字段映射明确；集成关闭不影响核心功能）。
