@@ -63,7 +63,7 @@ func New(cfg config.Config, st *store.Store) *Server {
 func (s *Server) Router() *gin.Engine {
 	gin.SetMode(gin.ReleaseMode)
 	r := gin.New()
-	r.Use(gin.Recovery(), s.requestID, s.cors)
+	r.Use(gin.Recovery(), s.requestID, s.cors, s.securityHeaders)
 	_ = r.SetTrustedProxies(nil)
 
 	v1 := r.Group("/api/v1")
@@ -154,7 +154,7 @@ func (s *Server) requestID(c *gin.Context) {
 
 func (s *Server) cors(c *gin.Context) {
 	origin := c.GetHeader("Origin")
-	if origin == "http://127.0.0.1:5173" || origin == "http://localhost:5173" {
+	if origin == "http://127.0.0.1:5173" || origin == "http://localhost:5173" || origin == "http://127.0.0.1:4173" || origin == "http://localhost:4173" {
 		c.Header("Access-Control-Allow-Origin", origin)
 		c.Header("Access-Control-Allow-Credentials", "true")
 		c.Header("Access-Control-Allow-Headers", "Authorization, Content-Type, Idempotency-Key, X-Request-Id")
@@ -164,6 +164,14 @@ func (s *Server) cors(c *gin.Context) {
 		c.AbortWithStatus(http.StatusNoContent)
 		return
 	}
+	c.Next()
+}
+
+func (s *Server) securityHeaders(c *gin.Context) {
+	c.Header("X-Content-Type-Options", "nosniff")
+	c.Header("X-Frame-Options", "DENY")
+	c.Header("Referrer-Policy", "no-referrer")
+	c.Header("Cache-Control", "no-store")
 	c.Next()
 }
 
@@ -266,7 +274,7 @@ func (s *Server) health(c *gin.Context) {
 		mysql = "error: " + err.Error()
 	}
 	engine := enginecli.Ping(s.Cfg.EngineBin)
-	c.JSON(http.StatusOK, gin.H{"status": "ok", "version": config.Version, "mysql": mysql, "engine": engine})
+	c.JSON(http.StatusOK, gin.H{"status": "ok", "version": config.Version, "mysql": mysql, "engine": engine, "max_concurrent_runs": s.Cfg.MaxConcurrentRuns})
 }
 
 func (s *Server) login(c *gin.Context) {
@@ -727,6 +735,13 @@ func (s *Server) createRun(c *gin.Context) {
 		}
 	}
 
+	if s.Cfg.MaxConcurrentRuns > 0 {
+		n, err := s.Store.CountActiveRuns(c.Request.Context(), wf.ID, false)
+		if err == nil && n >= s.Cfg.MaxConcurrentRuns {
+			s.fail(c, http.StatusConflict, "QUOTA_EXCEEDED", "已达到该工作流的并发运行上限")
+			return
+		}
+	}
 	run := &store.Run{
 		ID:                uuid.NewString(),
 		WorkflowID:        wf.ID,

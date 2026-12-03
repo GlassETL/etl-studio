@@ -1,0 +1,10 @@
+{
+  "at": "2026-12-03T19:17:20+08:00",
+  "concurrent_health": 80,
+  "fault_lease_recovery": "covered by TestScheduleIdempotencyOverlapCancelLeaseAndDeps（租约过期标 failed，不重放 Sink）",
+  "max_ms": 251,
+  "p50_ms": 218,
+  "p95_ms": 247,
+  "wall_ms": 251,
+  "zone": "Asia/Shanghai"
+}

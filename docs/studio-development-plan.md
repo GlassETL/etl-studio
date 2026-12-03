@@ -15,6 +15,6 @@
 | M14 调度 | 已验收 | 2026-12-03 19:07 Asia/Shanghai，报告 docs/reports/m14-scheduling.md |
 | M15 企业协作 | 已验收 | 2026-12-03 19:11 Asia/Shanghai，报告 docs/reports/m15-collaboration.md |
 | M16 数据治理 | 已验收 | 2026-12-03 19:14 Asia/Shanghai，报告 docs/reports/m16-governance.md |
-| M17 生产部署 | 未开始 | |
+| M17 生产部署 | 已验收 | 2026-12-03 19:17 Asia/Shanghai，报告 docs/reports/m17-production.md |
 
 本文件只记录计划与状态，不把未做阶段写成已完成。

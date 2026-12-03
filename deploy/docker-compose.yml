@@ -1,0 +1,69 @@
+# ETL Studio 生产编排（示例）。MySQL 仅本栈使用，不要复用共享 3307。
+# 资源配额通过 deploy.resources 限制。先备份再升级。
+services:
+  mysql:
+    image: mysql:8.0.46
+    environment:
+      MYSQL_DATABASE: etl_studio
+      MYSQL_USER: studio
+      MYSQL_PASSWORD: ${STUDIO_MYSQL_PASSWORD:-change-me}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-change-me-root}
+      TZ: Asia/Shanghai
+    command: ["--character-set-server=utf8mb4", "--collation-server=utf8mb4_unicode_ci"]
+    volumes:
+      - studio-mysql:/var/lib/mysql
+    ports:
+      - "127.0.0.1:13306:3306"
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    deploy:
+      resources:
+        limits:
+          cpus: "1.0"
+          memory: 1G
+
+  studio:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.studio
+    environment:
+      TZ: Asia/Shanghai
+      STUDIO_LISTEN: 0.0.0.0:8788
+      STUDIO_MYSQL_DSN: studio:${STUDIO_MYSQL_PASSWORD:-change-me}@tcp(mysql:3306)/etl_studio?parseTime=true&loc=Asia%2FShanghai&charset=utf8mb4&multiStatements=true
+      STUDIO_ENGINE_BIN: /opt/etl-engine
+      STUDIO_DATA_DIR: /var/lib/etl-studio/data
+      STUDIO_BOOTSTRAP_USER: ${STUDIO_BOOTSTRAP_USER:-admin}
+      STUDIO_BOOTSTRAP_PASSWORD: ${STUDIO_BOOTSTRAP_PASSWORD}
+      STUDIO_MAX_CONCURRENT_RUNS: ${STUDIO_MAX_CONCURRENT_RUNS:-4}
+    volumes:
+      - studio-data:/var/lib/etl-studio/data
+      - ${ETL_ENGINE_BIN:-/tmp/etl-engine}:/opt/etl-engine:ro
+    depends_on:
+      mysql:
+        condition: service_healthy
+    deploy:
+      resources:
+        limits:
+          cpus: "2.0"
+          memory: 2G
+
+  web:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.web
+    ports:
+      - "127.0.0.1:8080:80"
+    depends_on:
+      - studio
+    deploy:
+      resources:
+        limits:
+          cpus: "0.5"
+          memory: 256M
+
+volumes:
+  studio-mysql:
+  studio-data:

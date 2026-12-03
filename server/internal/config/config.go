@@ -4,11 +4,12 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"time"
 )
 
-const Version = "0.1.0-m9"
+const Version = "0.1.0-m17"
 
 // Config is the Studio server configuration, loaded from the environment.
 type Config struct {
@@ -19,6 +20,7 @@ type Config struct {
 	BootstrapUser     string
 	BootstrapPassword string
 	SessionTTL        time.Duration
+	MaxConcurrentRuns int
 }
 
 func Load() (Config, error) {
@@ -30,6 +32,7 @@ func Load() (Config, error) {
 		BootstrapUser:     env("STUDIO_BOOTSTRAP_USER", "admin"),
 		BootstrapPassword: os.Getenv("STUDIO_BOOTSTRAP_PASSWORD"),
 		SessionTTL:        12 * time.Hour,
+		MaxConcurrentRuns: envInt("STUDIO_MAX_CONCURRENT_RUNS", 0),
 	}
 	if c.EngineBin == "" {
 		c.EngineBin = discoverEngine()
@@ -77,4 +80,16 @@ func TestDSN() string {
 		return v
 	}
 	return "studio:studio-dev-only@tcp(127.0.0.1:13306)/etl_studio_test?parseTime=true&loc=Asia%2FShanghai&charset=utf8mb4&multiStatements=true"
+}
+
+func envInt(k string, def int) int {
+	v := os.Getenv(k)
+	if v == "" {
+		return def
+	}
+	n, err := strconv.Atoi(v)
+	if err != nil || n < 0 {
+		return def
+	}
+	return n
 }

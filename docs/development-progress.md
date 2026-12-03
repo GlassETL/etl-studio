@@ -56,6 +56,8 @@
 
 已完成并通过验收（2026-12-03 19:14 Asia/Shanghai）。报告见 [m16-governance.md](reports/m16-governance.md)。
 
-## 后续
+## M17 生产部署
 
-M17 生产部署（容器化、备份恢复、资源配额、性能、安全、运维文档；真实端到端回归；压力与故障测试报告；升级/回滚、元数据备份恢复验证）。
+已完成并通过验收（2026-12-03 19:17 Asia/Shanghai）。报告见 [m17-production.md](reports/m17-production.md)。运维手册见 [ops.md](ops.md)。
+
+Studio M7–M17 均已在本仓库完成真实验收。
