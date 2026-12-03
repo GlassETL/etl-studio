@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"syscall"
 	"time"
@@ -24,12 +25,21 @@ type Runner struct {
 }
 
 type Job struct {
-	RunID      string
-	ProjectID  string
-	Definition json.RawMessage
+	RunID             string
+	ProjectID         string
+	Definition        json.RawMessage
+	FromNode          string
+	ParentEngineRunID string
+	ParentWorkspace   string
 }
 
+type ResumeJob = Job
+
 func (r *Runner) Start(job Job) {
+	go r.execute(job)
+}
+
+func (r *Runner) StartResume(job Job) {
 	go r.execute(job)
 }
 
@@ -63,7 +73,14 @@ func (r *Runner) execute(job Job) {
 
 	cmdCtx, cancel := context.WithCancel(ctx)
 	defer cancel()
-	cmd, err := r.Engine.RunCommand(cmdCtx, wfPath, ws, []string{src})
+	var cmd *exec.Cmd
+	var err error
+	if job.FromNode != "" && job.ParentEngineRunID != "" {
+		ws = job.ParentWorkspace
+		cmd, err = r.Engine.ResumeCommand(cmdCtx, job.ParentEngineRunID, job.FromNode, wfPath, ws, []string{src, ws})
+	} else {
+		cmd, err = r.Engine.RunCommand(cmdCtx, wfPath, ws, []string{src})
+	}
 	if err != nil {
 		r.fail(ctx, job.RunID, err.Error())
 		return

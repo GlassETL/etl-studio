@@ -103,12 +103,17 @@ func (s *Server) Router() *gin.Engine {
 	auth.POST("/workflows/:workflowId/validate", s.validateWorkflow)
 	auth.POST("/workflows/:workflowId/publish", s.publishWorkflow)
 	auth.GET("/workflows/:workflowId/versions", s.listVersions)
+	auth.GET("/projects/:projectId/runs", s.listProjectRuns)
+	auth.GET("/workflows/:workflowId/runs", s.listWorkflowRuns)
 	auth.POST("/workflows/:workflowId/runs", s.createRun)
 	auth.POST("/workflows/:workflowId/preview", s.createEditPreview)
 	auth.GET("/runs/:runId", s.getRun)
 	auth.GET("/runs/:runId/events", s.getEvents)
 	auth.GET("/runs/:runId/artifacts", s.listArtifacts)
 	auth.POST("/runs/:runId/cancel", s.cancelRun)
+	auth.POST("/runs/:runId/pin", s.pinRun)
+	auth.DELETE("/runs/:runId/pin", s.unpinRun)
+	auth.POST("/runs/:runId/resume", s.resumeRun)
 	auth.POST("/runs/:runId/nodes/:nodeId/ports/:port/preview", s.createHistoricalPreview)
 	auth.GET("/previews/:previewId", s.getPreview)
 	auth.POST("/previews/:previewId/cancel", s.cancelPreview)
@@ -748,6 +753,10 @@ func (s *Server) getEvents(c *gin.Context) {
 		if n, err := strconv.ParseInt(q, 10, 64); err == nil {
 			after = n
 		}
+	} else if hid := c.GetHeader("Last-Event-ID"); hid != "" {
+		if n, err := strconv.ParseInt(hid, 10, 64); err == nil {
+			after = n
+		}
 	}
 	format := c.DefaultQuery("format", "sse")
 	if format == "json" {
@@ -813,7 +822,15 @@ func (s *Server) listArtifacts(c *gin.Context) {
 		s.fail(c, http.StatusInternalServerError, "INTERNAL", "读取产物索引失败")
 		return
 	}
-	c.JSON(http.StatusOK, gin.H{"items": items})
+	out := make([]gin.H, 0, len(items))
+	for _, it := range items {
+		out = append(out, gin.H{
+			"node_id": it.NodeID, "port": it.Port, "uri": it.URI, "checksum": it.Checksum,
+			"state": it.State, "state_label": artifactStateLabel(it.State), "state_note": artifactStateNote(it.State),
+			"size": it.Size, "row_count": it.RowCount,
+		})
+	}
+	c.JSON(http.StatusOK, gin.H{"items": out})
 }
 
 func (s *Server) cancelRun(c *gin.Context) {

@@ -551,6 +551,7 @@ type Run struct {
 	ProjectID         string     `json:"project_id"`
 	Status            string     `json:"status"`
 	Error             *string    `json:"error"`
+	Pinned            bool       `json:"pinned"`
 	IdempotencyKey    *string    `json:"-"`
 	WorkspacePath     *string    `json:"-"`
 	StartedAt         *time.Time `json:"started_at"`
@@ -599,11 +600,13 @@ func (s *Store) RunByIdempotency(ctx context.Context, workflowID, key string) (*
 	return s.scanRun(s.DB.QueryRowContext(ctx, runSelect+` WHERE workflow_id=? AND idempotency_key=?`, workflowID, key))
 }
 
-const runSelect = `SELECT id, engine_run_id, workflow_id, workflow_version_id, parent_run_id, project_id, status, error, idempotency_key, workspace_path, started_at, finished_at, created_at FROM runs`
+const runSelect = `SELECT id, engine_run_id, workflow_id, workflow_version_id, parent_run_id, project_id, status, error, pinned, idempotency_key, workspace_path, started_at, finished_at, created_at FROM runs`
 
 func (s *Store) scanRun(row *sql.Row) (*Run, error) {
 	var r Run
-	err := row.Scan(&r.ID, &r.EngineRunID, &r.WorkflowID, &r.WorkflowVersionID, &r.ParentRunID, &r.ProjectID, &r.Status, &r.Error, &r.IdempotencyKey, &r.WorkspacePath, &r.StartedAt, &r.FinishedAt, &r.CreatedAt)
+	var pinned int
+	err := row.Scan(&r.ID, &r.EngineRunID, &r.WorkflowID, &r.WorkflowVersionID, &r.ParentRunID, &r.ProjectID, &r.Status, &r.Error, &pinned, &r.IdempotencyKey, &r.WorkspacePath, &r.StartedAt, &r.FinishedAt, &r.CreatedAt)
+	r.Pinned = pinned != 0
 	if err != nil {
 		return nil, err
 	}

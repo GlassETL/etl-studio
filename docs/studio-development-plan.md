@@ -10,7 +10,7 @@
 | M9 Studio 画布 | 已完成 | 报告 docs/reports/m9-canvas.md |
 | M10 配置交互 | 已完成 | 报告 docs/reports/m10-config.md |
 | M11 预览 | 已完成 | 报告 docs/reports/m11-preview.md |
-| M12 运行中心 | 未开始 | |
+| M12 运行中心 | 已完成 | 报告 docs/reports/m12-run-center.md |
 | M13 数据集发布 | 未开始 | |
 | M14 调度 | 未开始 | |
 | M15 企业协作 | 未开始 | |

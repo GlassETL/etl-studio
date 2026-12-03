@@ -207,3 +207,34 @@ func (c *Client) RunsPreview(ctx context.Context, runID, workflowID, node, port 
 	}
 	return raw, "", nil
 }
+
+func (c *Client) RunsPin(ctx context.Context, runID, workflowID, workspace string, pin bool) error {
+	cmdName := "pin"
+	if !pin {
+		cmdName = "unpin"
+	}
+	args := []string{"runs", cmdName, runID, "--workspace", workspace}
+	if workflowID != "" {
+		args = append(args, "--workflow", workflowID)
+	}
+	res := c.RunArgs(ctx, nil, args...)
+	if res.Err != nil {
+		msg := firstLine(strings.TrimSpace(res.Stdout + "\n" + res.Stderr))
+		if msg == "" {
+			msg = res.Err.Error()
+		}
+		return fmt.Errorf("%s", msg)
+	}
+	return nil
+}
+
+func (c *Client) ResumeCommand(ctx context.Context, parentEngineRunID, fromNode, workflowPath, workspace string, allowedDirs []string) (*exec.Cmd, error) {
+	if err := c.exists(); err != nil {
+		return nil, err
+	}
+	args := []string{"resume", parentEngineRunID, "--from", fromNode, "--workflow-file", workflowPath, "--workspace", workspace}
+	for _, d := range allowedDirs {
+		args = append(args, "--allowed-dir", d)
+	}
+	return exec.CommandContext(ctx, c.Bin, args...), nil
+}

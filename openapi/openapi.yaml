@@ -365,6 +365,16 @@ paths:
               schema:
                 $ref: "#/components/schemas/VersionList"
   /workflows/{workflowId}/runs:
+    get:
+      tags: [runs]
+      summary: 列出该工作流的运行
+      operationId: listWorkflowRuns
+      security: [{bearerAuth: []}]
+      parameters:
+        - $ref: "#/components/parameters/WorkflowId"
+      responses:
+        "200":
+          description: 运行列表
     post:
       tags: [runs]
       summary: 发起执行（绑定不可变版本或为草稿生成执行快照）
@@ -703,6 +713,47 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/PreviewJob"
+
+  /projects/{projectId}/runs:
+    get:
+      tags: [runs]
+      summary: 项目运行列表
+      operationId: listProjectRuns
+      security: [{bearerAuth: []}]
+      responses:
+        "200": {description: 运行列表}
+
+  /runs/{runId}/pin:
+    post:
+      tags: [runs]
+      summary: 锁定运行产物
+      operationId: pinRun
+      security: [{bearerAuth: []}]
+      responses:
+        "200": {description: 已锁定}
+    delete:
+      tags: [runs]
+      summary: 取消锁定
+      operationId: unpinRun
+      security: [{bearerAuth: []}]
+      responses:
+        "200": {description: 已取消锁定}
+  /runs/{runId}/resume:
+    post:
+      tags: [runs]
+      summary: 从检查点恢复（已写入 Sink 时拒绝盲目重放）
+      operationId: resumeRun
+      security: [{bearerAuth: []}]
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                from_node: {type: string}
+      responses:
+        "201": {description: 新的恢复运行}
+        "409": {description: 已有 Sink 写入，不会自动重放}
 
 components:
   securitySchemes:
