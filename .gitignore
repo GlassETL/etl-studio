@@ -1,0 +1,37 @@
+# dependencies and package managers
+node_modules/
+.pnpm-store/
+
+# build and caches
+dist/
+dist-ssr/
+.vite/
+.turbo/
+*.tsbuildinfo
+web/node_modules/.tmp/
+
+# test / e2e artifacts
+coverage/
+test-results/
+playwright-report/
+blob-report/
+playwright/.cache/
+
+# env and secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# logs and OS
+*.log
+npm-debug.log*
+pnpm-debug.log*
+.DS_Store
+Thumbs.db
+
+# editor
+.idea/
+.vscode/*
+!.vscode/extensions.json
