@@ -53,3 +53,17 @@ pnpm test:e2e      # 会先构建，再使用系统 Google Chrome 无头模式
 - [开发计划](docs/studio-development-plan.md)
 - [开发进度](docs/development-progress.md)
 - [已知问题](docs/known-issues.md)
+
+## 产品约束（必须遵守）
+
+Studio（尤其数据中心、画布、配置交互、预览、运行中心、发布）必须以业务人员可视化主路径为先：
+
+- 拖拽节点、选择数据源/数据集、点选字段，用表单配置 Filter / Join / Aggregate / Allocation 等，预览结果，保存 / 运行 / 发布。
+- 默认工作流不得要求用户手写 SQL、JSON、YAML 或代码。
+- 配置项使用中文标签和示例；错误用中文说明（缺字段、连线非法、精度问题等），不要把开发者堆栈当作唯一提示。
+- 受控 SQL / JSON / 表达式编辑器可以保留给技术人员，但必须是可折叠的高级入口，不能挡在新建连接、创建数据集、拖拽加工的主路径前面。
+- 表达式尽量提供字段选择和常用函数点选，而不是空白代码框。
+
+默认数据源应覆盖 MySQL、MongoDB、飞书多维表格、飞书电子表格、CSV、Excel、Parquet、JSON。引擎尚未对某源提供集成验证时，Studio 不得把界面预览或运行按钮伪装成已经跑通。
+
+引擎节点目录、JSON Schema 与 UI hints 是表单的契约来源。不得为了演示伪造未实现的引擎能力。
