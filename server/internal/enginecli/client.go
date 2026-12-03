@@ -123,3 +123,64 @@ func Ping(bin string) string {
 	}
 	return "ok"
 }
+
+func (c *Client) command(ctx context.Context, extraEnv []string, args ...string) (*exec.Cmd, error) {
+	if err := c.exists(); err != nil {
+		return nil, err
+	}
+	cmd := exec.CommandContext(ctx, c.Bin, args...)
+	if len(extraEnv) > 0 {
+		cmd.Env = append(os.Environ(), extraEnv...)
+	}
+	return cmd, nil
+}
+
+type ExecResult struct {
+	Stdout string
+	Stderr string
+	Err    error
+}
+
+func (c *Client) RunArgs(ctx context.Context, extraEnv []string, args ...string) ExecResult {
+	cmd, err := c.command(ctx, extraEnv, args...)
+	if err != nil {
+		return ExecResult{Err: err}
+	}
+	var out, er bytes.Buffer
+	cmd.Stdout = &out
+	cmd.Stderr = &er
+	err = cmd.Run()
+	return ExecResult{Stdout: out.String(), Stderr: er.String(), Err: err}
+}
+
+func (c *Client) Preview(ctx context.Context, workflowPath, node, port string, limit int, workspace string, allowed []string, extraEnv []string) (json.RawMessage, string, error) {
+	args := []string{"preview", workflowPath, "--node", node, "--port", port, "--limit", fmt.Sprintf("%d", limit), "--workspace", workspace}
+	for _, d := range allowed {
+		args = append(args, "--allowed-dir", d)
+	}
+	res := c.RunArgs(ctx, extraEnv, args...)
+	combined := strings.TrimSpace(res.Stdout + "\n" + res.Stderr)
+	if res.Err != nil {
+		return nil, firstLine(combined), fmt.Errorf("%s", firstLine(combined))
+	}
+	raw := json.RawMessage(strings.TrimSpace(res.Stdout))
+	if !json.Valid(raw) {
+		return nil, firstLine(combined), fmt.Errorf("引擎预览结果不是合法 JSON")
+	}
+	return raw, "", nil
+}
+
+func (c *Client) TestConnection(ctx context.Context, connectionsPath, id string, extraEnv []string) (ok bool, message string) {
+	res := c.RunArgs(ctx, extraEnv, "connections", "test", id, "--connections", connectionsPath, "--timeout", "8s")
+	msg := firstLine(strings.TrimSpace(res.Stdout + "\n" + res.Stderr))
+	if res.Err != nil {
+		if msg == "" {
+			msg = "连接测试失败"
+		}
+		return false, msg
+	}
+	if msg == "" {
+		msg = "连接成功"
+	}
+	return true, msg
+}

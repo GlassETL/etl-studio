@@ -14,6 +14,8 @@ tags:
   - name: files
   - name: workflows
   - name: runs
+  - name: connections
+  - name: datasets
   - name: health
 paths:
   /health:
@@ -445,6 +447,170 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Run"
+  /connection-types:
+    get:
+      tags: [connections]
+      summary: 连接类型与中文表单字段
+      operationId: listConnectionTypes
+      security: [{bearerAuth: []}]
+      responses:
+        "200":
+          description: 类型目录
+  /dataset-types:
+    get:
+      tags: [datasets]
+      summary: 数据集类型与中文表单字段
+      operationId: listDatasetTypes
+      security: [{bearerAuth: []}]
+      responses:
+        "200":
+          description: 类型目录
+  /projects/{projectId}/connections:
+    get:
+      tags: [connections]
+      summary: 列出连接（不含密钥）
+      operationId: listConnections
+      security: [{bearerAuth: []}]
+      parameters: [{ $ref: "#/components/parameters/ProjectId" }]
+      responses:
+        "200": {description: 连接列表}
+    post:
+      tags: [connections]
+      summary: 创建连接（密钥只写不回传）
+      operationId: createConnection
+      security: [{bearerAuth: []}]
+      parameters: [{ $ref: "#/components/parameters/ProjectId" }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, type]
+              properties:
+                name: {type: string}
+                type: {type: string, enum: [mysql, mongodb, feishu, clickhouse]}
+                host: {type: string}
+                port: {type: integer}
+                username: {type: string}
+                password: {type: string, format: password, description: 只写字段，响应中不会出现}
+                database: {type: string}
+                app_id: {type: string}
+                app_secret: {type: string, format: password}
+                uri: {type: string, format: password}
+                config: {type: object, additionalProperties: true}
+      responses:
+        "201": {description: 已创建（已脱敏）}
+  /connections/{connectionId}:
+    get:
+      tags: [connections]
+      summary: 连接详情（已脱敏）
+      operationId: getConnection
+      security: [{bearerAuth: []}]
+      parameters: [{name: connectionId, in: path, required: true, schema: {type: string}}]
+      responses:
+        "200": {description: 连接}
+    put:
+      tags: [connections]
+      summary: 更新连接（密钥可选重写）
+      operationId: updateConnection
+      security: [{bearerAuth: []}]
+      parameters: [{name: connectionId, in: path, required: true, schema: {type: string}}]
+      responses:
+        "200": {description: 已更新}
+  /connections/{connectionId}/test:
+    post:
+      tags: [connections]
+      summary: 测试连接（真实探测，失败不得伪装成功）
+      operationId: testConnection
+      security: [{bearerAuth: []}]
+      parameters: [{name: connectionId, in: path, required: true, schema: {type: string}}]
+      responses:
+        "200":
+          description: 测试结果
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok: {type: boolean}
+                  message: {type: string}
+  /connections/{connectionId}/resources:
+    get:
+      tags: [connections]
+      summary: 列出库/表等资源
+      operationId: listConnectionResources
+      security: [{bearerAuth: []}]
+      parameters: [{name: connectionId, in: path, required: true, schema: {type: string}}]
+      responses:
+        "200": {description: 资源列表}
+        "422": {description: 该类型资源浏览尚未验证}
+  /projects/{projectId}/datasets:
+    get:
+      tags: [datasets]
+      summary: 列出数据集
+      operationId: listDatasets
+      security: [{bearerAuth: []}]
+      parameters: [{ $ref: "#/components/parameters/ProjectId" }]
+      responses:
+        "200": {description: 数据集列表}
+    post:
+      tags: [datasets]
+      summary: 创建数据集
+      operationId: createDataset
+      security: [{bearerAuth: []}]
+      parameters: [{ $ref: "#/components/parameters/ProjectId" }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, type]
+              properties:
+                name: {type: string}
+                type: {type: string}
+                connection_id: {type: string}
+                resource_spec: {type: object, additionalProperties: true}
+      responses:
+        "201": {description: 已创建}
+  /datasets/{datasetId}:
+    get:
+      tags: [datasets]
+      summary: 数据集详情
+      operationId: getDataset
+      security: [{bearerAuth: []}]
+      parameters: [{name: datasetId, in: path, required: true, schema: {type: string}}]
+      responses:
+        "200": {description: 数据集}
+  /datasets/{datasetId}/schema:
+    get:
+      tags: [datasets]
+      summary: 读取 Schema（来自真实文件或连接，不是前端编造）
+      operationId: getDatasetSchema
+      security: [{bearerAuth: []}]
+      parameters: [{name: datasetId, in: path, required: true, schema: {type: string}}]
+      responses:
+        "200": {description: Schema}
+        "502": {description: 预览失败（含未验证集成）}
+  /datasets/{datasetId}/preview:
+    post:
+      tags: [datasets]
+      summary: 受控预览（默认 100 行，上限 1000；DECIMAL 以字符串返回）
+      operationId: previewDataset
+      security: [{bearerAuth: []}]
+      parameters: [{name: datasetId, in: path, required: true, schema: {type: string}}]
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                limit: {type: integer, minimum: 1, maximum: 1000}
+      responses:
+        "200": {description: 预览}
+        "502": {description: 预览失败}
+
 components:
   securitySchemes:
     bearerAuth:

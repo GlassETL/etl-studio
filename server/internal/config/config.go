@@ -8,7 +8,7 @@ import (
 	"time"
 )
 
-const Version = "0.1.0-m7"
+const Version = "0.1.0-m8"
 
 // Config is the Studio server configuration, loaded from the environment.
 type Config struct {

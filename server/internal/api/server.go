@@ -16,6 +16,7 @@ import (
 	"github.com/GlassETL/etl-studio/server/internal/config"
 	"github.com/GlassETL/etl-studio/server/internal/enginecli"
 	"github.com/GlassETL/etl-studio/server/internal/store"
+	"github.com/GlassETL/etl-studio/server/internal/vault"
 	"github.com/GlassETL/etl-studio/server/internal/worker"
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
@@ -28,6 +29,7 @@ type Server struct {
 	Store    *store.Store
 	Engine   *enginecli.Client
 	Worker   *worker.Runner
+	Vault    *vault.Store
 	EngineOK error
 }
 
@@ -40,6 +42,11 @@ func New(cfg config.Config, st *store.Store) *Server {
 		}
 		return nil
 	}()
+	v, err := vault.New(filepath.Join(cfg.DataDir, "secrets"))
+	if err != nil {
+		panic("初始化密钥目录失败: " + err.Error())
+	}
+	s.Vault = v
 	s.Worker = &worker.Runner{
 		Store:   st,
 		Engine:  eng,
@@ -72,6 +79,19 @@ func (s *Server) Router() *gin.Engine {
 	auth.GET("/projects/:projectId", s.getProject)
 	auth.GET("/projects/:projectId/files", s.listFiles)
 	auth.POST("/projects/:projectId/files", s.putFile)
+	auth.GET("/connection-types", s.listConnectionTypes)
+	auth.GET("/dataset-types", s.listDatasetTypes)
+	auth.GET("/projects/:projectId/connections", s.listConnections)
+	auth.POST("/projects/:projectId/connections", s.createConnection)
+	auth.GET("/connections/:connectionId", s.getConnection)
+	auth.PUT("/connections/:connectionId", s.updateConnection)
+	auth.POST("/connections/:connectionId/test", s.testConnection)
+	auth.GET("/connections/:connectionId/resources", s.listResources)
+	auth.GET("/projects/:projectId/datasets", s.listDatasets)
+	auth.POST("/projects/:projectId/datasets", s.createDataset)
+	auth.GET("/datasets/:datasetId", s.getDataset)
+	auth.GET("/datasets/:datasetId/schema", s.datasetSchema)
+	auth.POST("/datasets/:datasetId/preview", s.datasetPreview)
 	auth.GET("/projects/:projectId/workflows", s.listWorkflows)
 	auth.POST("/projects/:projectId/workflows", s.createWorkflow)
 	auth.POST("/projects/:projectId/workflows/import", s.importWorkflow)

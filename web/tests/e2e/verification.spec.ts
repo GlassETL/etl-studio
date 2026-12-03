@@ -18,7 +18,7 @@ async function dragPaletteToCanvas(page: Page, testId: string): Promise<void> {
 
 test.describe("前端技术验证页面", () => {
   test("多面板布局、拖入节点、多端口示例和连线区域可见", async ({ page }) => {
-    await page.goto("/");
+    await page.goto("/verify");
     await expect(page.getByTestId("studio-shell")).toBeVisible();
     await expect(page.getByTestId("main-splitter")).toBeVisible();
     await expect(page.getByTestId("node-palette")).toBeVisible();
@@ -39,7 +39,7 @@ test.describe("前端技术验证页面", () => {
   });
 
   test("动态表单支持条件必填，并对不支持的 schema 报错", async ({ page }) => {
-    await page.goto("/");
+    await page.goto("/verify");
     await expect(page.getByTestId("schema-form-body")).toBeVisible();
     await fillTestId(page, "field-name", "验证配置");
     await page.getByTestId("field-mode").click();
@@ -65,7 +65,7 @@ test.describe("前端技术验证页面", () => {
   });
 
   test("SSE 夹具断线后能重连并达到一致状态", async ({ page }) => {
-    await page.goto("/");
+    await page.goto("/verify");
     await page.getByRole("tab", { name: "SSE 重连" }).click();
     await expect(page.getByTestId("sse-panel")).toBeVisible();
     await page.getByTestId("sse-start").click();

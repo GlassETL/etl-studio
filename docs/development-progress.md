@@ -10,12 +10,16 @@
 
 ## M7 Server 基础
 
-已完成并通过验收（2026-12-03 Asia/Shanghai）。报告见 [m7-server-foundation.md](reports/m7-server-foundation.md)。
+已完成并通过验收（2026-12-03 Asia/Shanghai）。报告见 [m7-server-foundation.md](reports/m7-server-foundation.md)。对应提交：`986165e`。
 
-- OpenAPI 契约：`openapi/openapi.yaml`
-- 服务：`server/cmd/studio`（Gin + MySQL 8.0 + Worker 调用真实引擎）
-- 验收测试：`go test ./server/internal/api/`（导入 sku_sales、真实执行、版本隔离、401/403、事件与产物索引）
+## M8 数据中心
+
+已完成并通过验收（2026-12-03 Asia/Shanghai）。报告见 [m8-data-center.md](reports/m8-data-center.md)。
+
+- 连接 / 数据集 / 文件页面已接到真实 M7/M8 API
+- CSV、Parquet、本机 MySQL 的创建、Schema、预览已用真实引擎/数据库验证
+- MongoDB、飞书连接器已落地，无凭据场景明确失败且不伪装成功；凭证不回传
 
 ## 后续
 
-M8 起将 `web/` 验证骨架接到真实 M7 API，建设数据中心（连接 / 数据集 / 文件），默认数据源覆盖 MySQL、MongoDB、飞书多维表格、飞书电子表格、CSV、Excel、Parquet、JSON。
+M9 起建设可视化画布（多输入 DAG、保存重载、非法边拒绝、布局与执行 JSON 分离）。

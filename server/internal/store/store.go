@@ -53,9 +53,21 @@ type User struct {
 
 func (s *Store) EnsureUser(ctx context.Context, username, password string) (*User, error) {
 	if existing, err := s.UserByName(ctx, username); err == nil {
+		if err := s.SetPassword(ctx, existing.ID, password); err != nil {
+			return nil, err
+		}
 		return existing, nil
 	}
 	return s.CreateUser(ctx, username, password)
+}
+
+func (s *Store) SetPassword(ctx context.Context, userID, password string) error {
+	hash, err := bcrypt.GenerateFromPassword([]byte(password), 10)
+	if err != nil {
+		return err
+	}
+	_, err = s.DB.ExecContext(ctx, `UPDATE users SET password_hash=? WHERE id=?`, string(hash), userID)
+	return err
 }
 
 func (s *Store) CreateUser(ctx context.Context, username, password string) (*User, error) {
