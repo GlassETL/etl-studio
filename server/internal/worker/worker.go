@@ -113,6 +113,7 @@ func (r *Runner) execute(job Job) {
 			return
 		case <-ticker.C:
 			r.indexOnce(ctx, job.RunID, ws)
+			_ = r.Store.SetRunLease(ctx, job.RunID, "studio-worker", time.Now().Add(30*time.Second))
 			// Honor cancel requested via status.
 			run, _ := r.Store.Run(ctx, job.RunID)
 			if run != nil && run.Status == "canceled" {

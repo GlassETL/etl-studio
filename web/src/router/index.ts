@@ -18,6 +18,7 @@ const router = createRouter({
         { path: "workflows/:id", name: "workflow-editor", component: () => import("@/views/workflows/EditorView.vue") },
         { path: "runs", name: "runs", component: () => import("@/views/runs/ListView.vue") },
         { path: "runs/:id", name: "run-detail", component: () => import("@/views/runs/DetailView.vue") },
+        { path: "schedules", name: "schedules", component: () => import("@/views/schedules/ListView.vue") },
       ],
     },
   ],

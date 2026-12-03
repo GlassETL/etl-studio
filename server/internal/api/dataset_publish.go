@@ -132,6 +132,7 @@ func (s *Server) publishDatasetVersion(c *gin.Context) {
 	}
 	s.Store.Audit(c.Request.Context(), currentUser(c).ID, d.ProjectID, "dataset.publish", v.ID, "ok", rid(c))
 	out, _ := s.Store.DatasetVersion(c.Request.Context(), v.ID)
+	s.onDatasetPublished(c.Request.Context(), d.ID, v.ID)
 	c.JSON(http.StatusCreated, out)
 }
 

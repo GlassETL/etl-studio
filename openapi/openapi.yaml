@@ -16,6 +16,7 @@ tags:
   - name: runs
   - name: connections
   - name: datasets
+  - name: schedules
   - name: health
 paths:
   /health:
@@ -727,6 +728,87 @@ paths:
                 plan_id: {type: string}
       responses:
         "200": {description: 清理结果}
+
+  /projects/{projectId}/schedules:
+    get:
+      tags: [schedules]
+      summary: 列出项目调度
+      operationId: listSchedules
+      security: [{bearerAuth: []}]
+      parameters: [{$ref: "#/components/parameters/ProjectId"}]
+      responses:
+        "200": {description: 调度列表}
+    post:
+      tags: [schedules]
+      summary: 创建调度（cron、时区、错过窗口、重叠策略、依赖）
+      operationId: createSchedule
+      security: [{bearerAuth: []}]
+      parameters: [{$ref: "#/components/parameters/ProjectId"}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, workflow_id, cron_expr]
+              properties:
+                name: {type: string}
+                workflow_id: {type: string}
+                cron_expr: {type: string}
+                timezone: {type: string, default: Asia/Shanghai}
+                enabled: {type: boolean}
+                misfire_policy: {type: string, enum: [skip, run_once]}
+                overlap_policy: {type: string, enum: [skip, queue]}
+                concurrency_limit: {type: integer, default: 1}
+                timeout_seconds: {type: integer}
+                dependencies:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      depends_on_type: {type: string, enum: [dataset, schedule]}
+                      depends_on_id: {type: string}
+      responses:
+        "201": {description: 已创建}
+        "400": {description: 表达式、时区或循环依赖无效}
+
+  /schedules/{scheduleId}:
+    get:
+      tags: [schedules]
+      summary: 调度详情
+      operationId: getSchedule
+      security: [{bearerAuth: []}]
+      parameters: [{name: scheduleId, in: path, required: true, schema: {type: string}}]
+      responses:
+        "200": {description: 调度}
+    patch:
+      tags: [schedules]
+      summary: 更新调度
+      operationId: updateSchedule
+      security: [{bearerAuth: []}]
+      parameters: [{name: scheduleId, in: path, required: true, schema: {type: string}}]
+      responses:
+        "200": {description: 已更新}
+        "400": {description: 循环依赖或参数无效}
+    delete:
+      tags: [schedules]
+      summary: 删除调度
+      operationId: deleteSchedule
+      security: [{bearerAuth: []}]
+      parameters: [{name: scheduleId, in: path, required: true, schema: {type: string}}]
+      responses:
+        "200": {description: 已删除}
+
+  /schedules/{scheduleId}/trigger:
+    post:
+      tags: [schedules]
+      summary: 手动触发一次（受重叠限制，使用已发布版本，不盲目重放 Sink）
+      operationId: triggerSchedule
+      security: [{bearerAuth: []}]
+      parameters: [{name: scheduleId, in: path, required: true, schema: {type: string}}]
+      responses:
+        "201": {description: 已创建运行}
+        "409": {description: 重叠跳过}
 
   /workflows/{workflowId}/preview:
     post:

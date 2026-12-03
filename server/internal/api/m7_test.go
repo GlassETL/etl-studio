@@ -22,6 +22,12 @@ import (
 
 func setup(t *testing.T) (*httptest.Server, *store.Store, config.Config) {
 	t.Helper()
+	hs, st, cfg, _ := setupAll(t)
+	return hs, st, cfg
+}
+
+func setupAll(t *testing.T) (*httptest.Server, *store.Store, config.Config, *api.Server) {
+	t.Helper()
 	dsn := config.TestDSN()
 	db, err := sql.Open("mysql", dsn)
 	if err != nil {
@@ -34,7 +40,7 @@ func setup(t *testing.T) (*httptest.Server, *store.Store, config.Config) {
 	// Reset schema so tests stay isolated. DROP all studio tables.
 	for _, tbl := range []string{
 		"audit_logs", "run_events", "run_artifacts", "run_nodes", "runs", "preview_jobs",
-		"dataset_bindings", "run_inputs", "prune_plans", "dataset_versions", "datasets", "connections",
+		"schedule_dependencies", "schedules", "dataset_bindings", "run_inputs", "prune_plans", "dataset_versions", "datasets", "connections",
 		"workflow_versions", "workflow_drafts", "workflows", "project_files",
 		"project_members", "projects", "sessions", "users", "schema_migrations",
 	} {
@@ -76,7 +82,7 @@ func setup(t *testing.T) (*httptest.Server, *store.Store, config.Config) {
 	srv := api.New(cfg, st)
 	hs := httptest.NewServer(srv.Router())
 	t.Cleanup(hs.Close)
-	return hs, st, cfg
+	return hs, st, cfg, srv
 }
 
 func createUser(t *testing.T, st *store.Store, name, pass string) *store.User {
