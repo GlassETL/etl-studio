@@ -5,6 +5,7 @@ import { VueFlow, type Connection, type Edge, type Node, type NodeTypesObject } 
 import { api, type ApiError } from "@/api/client";
 import StudioFlowNode from "@/components/StudioFlowNode.vue";
 import NodeConfigPanel from "@/components/config/NodeConfigPanel.vue";
+import PreviewPanel from "@/components/config/PreviewPanel.vue";
 import { emptyLayout, emptyWorkflow, newNodeId } from "@/workflow/defaults";
 import { definitionHasNoLayout, validateEdge } from "@/workflow/edge-rules";
 import { emptyConfigIssues } from "@/workflow/fields";
@@ -303,6 +304,7 @@ onMounted(load);
           <div class="canvas" data-testid="workflow-canvas" @dragover.prevent @drop="onDrop">
             <VueFlow v-model:nodes="nodes" v-model:edges="edges" :node-types="nodeTypes" :default-viewport="{ x: 0, y: 0, zoom: 1 }" fit-view-on-init @connect="handleConnect" @node-click="onNodeClick" />
           </div>
+          <PreviewPanel :workflow-id="workflowId" :node-id="selectedId" port="out" />
         </div>
       </el-splitter-panel>
       <el-splitter-panel :size="320" :min="240">

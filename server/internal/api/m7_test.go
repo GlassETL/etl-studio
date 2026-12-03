@@ -33,7 +33,7 @@ func setup(t *testing.T) (*httptest.Server, *store.Store, config.Config) {
 	}
 	// Reset schema so tests stay isolated. DROP all studio tables.
 	for _, tbl := range []string{
-		"audit_logs", "run_events", "run_artifacts", "run_nodes", "runs",
+		"audit_logs", "run_events", "run_artifacts", "run_nodes", "runs", "preview_jobs",
 		"dataset_versions", "datasets", "connections",
 		"workflow_versions", "workflow_drafts", "workflows", "project_files",
 		"project_members", "projects", "sessions", "users", "schema_migrations",

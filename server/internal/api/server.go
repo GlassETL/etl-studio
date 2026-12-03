@@ -11,6 +11,7 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/GlassETL/etl-studio/server/internal/config"
@@ -25,12 +26,13 @@ import (
 const cookieName = "studio_session"
 
 type Server struct {
-	Cfg      config.Config
-	Store    *store.Store
-	Engine   *enginecli.Client
-	Worker   *worker.Runner
-	Vault    *vault.Store
-	EngineOK error
+	Cfg            config.Config
+	Store          *store.Store
+	Engine         *enginecli.Client
+	Worker         *worker.Runner
+	Vault          *vault.Store
+	EngineOK       error
+	previewCancels sync.Map
 }
 
 func New(cfg config.Config, st *store.Store) *Server {
@@ -102,10 +104,14 @@ func (s *Server) Router() *gin.Engine {
 	auth.POST("/workflows/:workflowId/publish", s.publishWorkflow)
 	auth.GET("/workflows/:workflowId/versions", s.listVersions)
 	auth.POST("/workflows/:workflowId/runs", s.createRun)
+	auth.POST("/workflows/:workflowId/preview", s.createEditPreview)
 	auth.GET("/runs/:runId", s.getRun)
 	auth.GET("/runs/:runId/events", s.getEvents)
 	auth.GET("/runs/:runId/artifacts", s.listArtifacts)
 	auth.POST("/runs/:runId/cancel", s.cancelRun)
+	auth.POST("/runs/:runId/nodes/:nodeId/ports/:port/preview", s.createHistoricalPreview)
+	auth.GET("/previews/:previewId", s.getPreview)
+	auth.POST("/previews/:previewId/cancel", s.cancelPreview)
 	return r
 }
 

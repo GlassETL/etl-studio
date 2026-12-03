@@ -184,3 +184,26 @@ func (c *Client) TestConnection(ctx context.Context, connectionsPath, id string,
 	}
 	return true, msg
 }
+
+func (c *Client) RunsPreview(ctx context.Context, runID, workflowID, node, port string, limit int, workspace string) (json.RawMessage, string, error) {
+	if limit <= 0 {
+		limit = 100
+	}
+	if limit > 1000 {
+		limit = 1000
+	}
+	args := []string{"runs", "preview", runID, "--node", node, "--port", port, "--limit", fmt.Sprintf("%d", limit), "--workspace", workspace}
+	if workflowID != "" {
+		args = append(args, "--workflow", workflowID)
+	}
+	res := c.RunArgs(ctx, nil, args...)
+	combined := strings.TrimSpace(res.Stdout + "\n" + res.Stderr)
+	if res.Err != nil {
+		return nil, firstLine(combined), fmt.Errorf("%s", firstLine(combined))
+	}
+	raw := json.RawMessage(strings.TrimSpace(res.Stdout))
+	if !json.Valid(raw) {
+		return nil, firstLine(combined), fmt.Errorf("引擎历史预览结果不是合法 JSON")
+	}
+	return raw, "", nil
+}

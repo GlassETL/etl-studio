@@ -617,6 +617,93 @@ paths:
         "200": {description: 预览}
         "502": {description: 预览失败}
 
+  /workflows/{workflowId}/preview:
+    post:
+      tags: [workflows]
+      summary: 创建编辑预览任务（样例或完整，不执行 Sink 副作用）
+      operationId: createEditPreview
+      security: [{bearerAuth: []}]
+      parameters:
+        - $ref: "#/components/parameters/WorkflowId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [node_id]
+              properties:
+                node_id: {type: string}
+                port: {type: string}
+                mode: {type: string, enum: [sample, full], description: "sample=样例预览，full=完整预览"}
+                limit: {type: integer}
+                timeout_ms: {type: integer}
+      responses:
+        "202":
+          description: 已接受的预览任务
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PreviewJob"
+  /runs/{runId}/nodes/{nodeId}/ports/{port}/preview:
+    post:
+      tags: [runs]
+      summary: 从已提交产物读取历史预览，绝不重查实时源
+      operationId: createHistoricalPreview
+      security: [{bearerAuth: []}]
+      parameters:
+        - $ref: "#/components/parameters/RunId"
+        - {name: nodeId, in: path, required: true, schema: {type: string}}
+        - {name: port, in: path, required: true, schema: {type: string}}
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                mode: {type: string, enum: [sample, full]}
+                limit: {type: integer}
+                timeout_ms: {type: integer}
+      responses:
+        "202":
+          description: 已接受的历史预览任务
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PreviewJob"
+  /previews/{previewId}:
+    get:
+      tags: [previews]
+      summary: 读取预览任务状态与服务端分页快照
+      operationId: getPreview
+      security: [{bearerAuth: []}]
+      parameters:
+        - {name: previewId, in: path, required: true, schema: {type: string}}
+        - {name: offset, in: query, schema: {type: integer, default: 0}}
+        - {name: limit, in: query, schema: {type: integer}}
+      responses:
+        "200":
+          description: 预览快照页
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PreviewJob"
+  /previews/{previewId}/cancel:
+    post:
+      tags: [previews]
+      summary: 取消进行中的预览任务
+      operationId: cancelPreview
+      security: [{bearerAuth: []}]
+      parameters:
+        - {name: previewId, in: path, required: true, schema: {type: string}}
+      responses:
+        "200":
+          description: 已取消或已结束
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PreviewJob"
+
 components:
   securitySchemes:
     bearerAuth:
@@ -840,3 +927,24 @@ components:
         state: {type: string}
         size: {type: integer, format: int64, nullable: true}
         row_count: {type: integer, format: int64, nullable: true}
+
+    PreviewJob:
+      type: object
+      properties:
+        id: {type: string}
+        kind: {type: string, enum: [edit, historical]}
+        status: {type: string}
+        mode: {type: string, enum: [sample, full]}
+        mode_label: {type: string}
+        warning: {type: string}
+        node_id: {type: string}
+        port: {type: string}
+        schema: {}
+        rows: {type: array, items: {type: object}}
+        row_count: {type: integer, nullable: true}
+        truncated: {type: boolean}
+        offset: {type: integer}
+        limit: {type: integer}
+        error: {type: string, nullable: true}
+        source: {type: string}
+        pagination_note: {type: string}
