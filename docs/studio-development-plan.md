@@ -7,7 +7,7 @@
 | 前端技术验证 | 已完成 | Vue 3 + Element Plus + Vue Flow 验证，见 docs/reports/frontend-tech-verification.md |
 | M7 Server 基础 | 已完成 | OpenAPI、Gin、MySQL、鉴权、导入/执行、版本与事件索引。报告 docs/reports/m7-server-foundation.md |
 | M8 数据中心 | 已完成 | 报告 docs/reports/m8-data-center.md |
-| M9 Studio 画布 | 未开始 | |
+| M9 Studio 画布 | 已完成 | 报告 docs/reports/m9-canvas.md |
 | M10 配置交互 | 未开始 | |
 | M11 预览 | 未开始 | |
 | M12 运行中心 | 未开始 | |

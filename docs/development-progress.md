@@ -20,6 +20,10 @@
 - CSV、Parquet、本机 MySQL 的创建、Schema、预览已用真实引擎/数据库验证
 - MongoDB、飞书连接器已落地，无凭据场景明确失败且不伪装成功；凭证不回传
 
+## M9 Studio 画布
+
+已完成并通过验收（2026-12-03 Asia/Shanghai）。报告见 [m9-canvas.md](reports/m9-canvas.md)。
+
 ## 后续
 
-M9 起建设可视化画布（多输入 DAG、保存重载、非法边拒绝、布局与执行 JSON 分离）。
+M10 起完善配置交互（字段选择、Filter/Join/Aggregate/Allocation 表单，配置符合引擎 schema）。
