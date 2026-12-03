@@ -594,6 +594,10 @@ func (s *Server) publishWorkflow(c *gin.Context) {
 		s.fail(c, http.StatusInternalServerError, "INTERNAL", "读取草稿失败")
 		return
 	}
+	if msg := definitionEmptyConfigMessage(d.Definition); msg != "" {
+		s.fail(c, http.StatusBadRequest, "EMPTY_CONFIG", msg)
+		return
+	}
 	// Validate before publish: a published version must be a legal engine workflow.
 	dir, err := os.MkdirTemp(s.Cfg.DataDir, "validate-*")
 	if err != nil {

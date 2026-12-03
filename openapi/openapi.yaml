@@ -343,6 +343,12 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/WorkflowVersion"
+        "400":
+          description: 空配置或未通过引擎校验，不能发布。code 为 EMPTY_CONFIG 或 VALIDATION_FAILED。
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
   /workflows/{workflowId}/versions:
     get:
       tags: [workflows]

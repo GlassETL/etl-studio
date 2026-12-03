@@ -4,8 +4,10 @@ import { useRoute } from "vue-router";
 import { VueFlow, type Connection, type Edge, type Node, type NodeTypesObject } from "@vue-flow/core";
 import { api, type ApiError } from "@/api/client";
 import StudioFlowNode from "@/components/StudioFlowNode.vue";
+import NodeConfigPanel from "@/components/config/NodeConfigPanel.vue";
 import { emptyLayout, emptyWorkflow, newNodeId } from "@/workflow/defaults";
 import { definitionHasNoLayout, validateEdge } from "@/workflow/edge-rules";
+import { emptyConfigIssues } from "@/workflow/fields";
 import type { Draft, EngineEdge, EngineWorkflow, LayoutDoc, NodeType } from "@/workflow/types";
 
 const route = useRoute();
@@ -22,6 +24,10 @@ const saving = ref(false);
 const nodeTypes: NodeTypesObject = { studio: StudioFlowNode };
 const history = ref<{ def: EngineWorkflow; layout: LayoutDoc }[]>([]);
 const future = ref<{ def: EngineWorkflow; layout: LayoutDoc }[]>([]);
+const selectedId = ref("");
+const publishing = ref(false);
+
+const selectedNode = computed(() => definition.value.nodes.find((n) => n.id === selectedId.value));
 
 function cloneState<T>(v: T): T {
   return JSON.parse(JSON.stringify(v)) as T;
@@ -188,6 +194,47 @@ async function validateNow(): Promise<void> {
   else error.value = res.message || "校验未通过";
 }
 
+function selectNode(id: string): void {
+  selectedId.value = id;
+}
+
+function onNodeClick(ev: { node?: Node }): void {
+  if (ev.node?.id) selectedId.value = ev.node.id;
+}
+
+function updateSelectedConfig(cfg: Record<string, unknown>): void {
+  const id = selectedId.value;
+  if (!id) return;
+  definition.value = {
+    ...definition.value,
+    nodes: definition.value.nodes.map((n) => (n.id === id ? { ...n, config: cfg } : n)),
+  };
+}
+
+async function publishNow(): Promise<void> {
+  publishing.value = true;
+  error.value = "";
+  notice.value = "";
+  try {
+    await save();
+    if (error.value) return;
+    const issues: string[] = [];
+    for (const n of definition.value.nodes) {
+      for (const m of emptyConfigIssues(n.type, n.config ?? {})) issues.push(`${n.id}：${m}`);
+    }
+    if (issues.length) {
+      error.value = issues.join("；");
+      return;
+    }
+    const ver = await api<{ version?: number }>(`/api/v1/workflows/${workflowId.value}/publish`, { method: "POST" });
+    notice.value = ver.version ? `已发布版本 ${ver.version}。` : "已发布新版本。";
+  } catch (e) {
+    error.value = (e as ApiError).message ?? "发布失败";
+  } finally {
+    publishing.value = false;
+  }
+}
+
 function exportDefinition(): void {
   fromFlow();
   const blob = new Blob([JSON.stringify(definition.value, null, 2)], { type: "application/json" });
@@ -210,6 +257,7 @@ onMounted(load);
       <el-button data-testid="wf-redo" @click="redo">重做</el-button>
       <el-button type="primary" :loading="saving" data-testid="wf-save" @click="save">保存草稿</el-button>
       <el-button data-testid="wf-validate" @click="validateNow">校验</el-button>
+      <el-button type="success" :loading="publishing" data-testid="wf-publish" @click="publishNow">发布</el-button>
       <el-button data-testid="wf-export" @click="exportDefinition">导出执行 JSON</el-button>
     </header>
     <el-alert v-if="error" :title="error" type="error" show-icon :closable="false" data-testid="wf-error" />
@@ -218,7 +266,7 @@ onMounted(load);
       <el-splitter-panel :size="240" :min="180">
         <div class="palette" data-testid="node-palette">
           <h3>节点库</h3>
-          <p class="hint">拖到画布或点击添加。配置表单将在下一步完善，当前可先搭好结构。</p>
+          <p class="hint">拖到画布或点击添加，再在右侧用表单配置节点。不必手写 SQL 或 JSON。</p>
           <div v-for="[group, list] in paletteGroups" :key="group" class="group">
             <h4>{{ group }}</h4>
             <div
@@ -242,12 +290,30 @@ onMounted(load);
         <div class="canvas-wrap">
           <div class="inventory" data-testid="canvas-inventory">
             已添加 {{ definition.nodes.length }} 个节点
-            <span v-for="n in definition.nodes" :key="n.id" class="chip" data-testid="canvas-node-item">{{ n.id }}（{{ n.type }}）</span>
+            <button
+              v-for="n in definition.nodes"
+              :key="n.id"
+              type="button"
+              class="chip"
+              :class="{ active: selectedId === n.id }"
+              data-testid="canvas-node-item"
+              @click="selectNode(n.id)"
+            >{{ n.id }}（{{ n.type }}）</button>
           </div>
           <div class="canvas" data-testid="workflow-canvas" @dragover.prevent @drop="onDrop">
-            <VueFlow v-model:nodes="nodes" v-model:edges="edges" :node-types="nodeTypes" :default-viewport="{ x: 0, y: 0, zoom: 1 }" fit-view-on-init @connect="handleConnect" />
+            <VueFlow v-model:nodes="nodes" v-model:edges="edges" :node-types="nodeTypes" :default-viewport="{ x: 0, y: 0, zoom: 1 }" fit-view-on-init @connect="handleConnect" @node-click="onNodeClick" />
           </div>
         </div>
+      </el-splitter-panel>
+      <el-splitter-panel :size="320" :min="240">
+        <NodeConfigPanel
+          v-if="selectedNode"
+          :node="selectedNode"
+          :workflow="definition"
+          :catalog="catalog"
+          @update:config="updateSelectedConfig"
+        />
+        <p v-else class="hint pad" data-testid="config-placeholder">请选择一个节点，在表单中配置字段和规则。</p>
       </el-splitter-panel>
     </el-splitter>
   </div>
@@ -262,7 +328,9 @@ onMounted(load);
 .canvas-wrap { display: flex; flex-direction: column; height: 100%; min-height: 520px; }
 .inventory { padding: 8px 12px; border-bottom: 1px solid #ebeef5; font-size: 13px; }
 .add-btn { border: 1px solid #dcdfe6; background: #fff; border-radius: 4px; padding: 4px 8px; cursor: pointer; }
-.chip { display: inline-block; margin-left: 8px; background: #f0f2f5; padding: 2px 8px; border-radius: 10px; }
+.chip { display: inline-block; margin-left: 8px; background: #f0f2f5; padding: 2px 8px; border-radius: 10px; border: 1px solid transparent; cursor: pointer; font: inherit; }
+.chip.active { background: #ecf5ff; border-color: #409eff; color: #409eff; }
+.pad { padding: 16px; }
 .canvas { flex: 1; min-height: 480px; }
 .canvas :deep(.vue-flow) { width: 100%; height: 100%; min-height: 480px; }
 .hint { color: #909399; font-size: 12px; }
