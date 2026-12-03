@@ -1,0 +1,125 @@
+package enginecli
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"fmt"
+	"os"
+	"os/exec"
+	"strings"
+	"time"
+)
+
+// Client wraps the ETL Engine CLI. Studio never reimplements validation or execution.
+type Client struct {
+	Bin string
+}
+
+type ValidateResult struct {
+	OK      bool            `json:"ok"`
+	Message string          `json:"message"`
+	Issues  json.RawMessage `json:"issues,omitempty"`
+	Stderr  string          `json:"-"`
+}
+
+func (c *Client) exists() error {
+	if c.Bin == "" {
+		return fmt.Errorf("未配置引擎可执行文件")
+	}
+	if _, err := os.Stat(c.Bin); err != nil {
+		return fmt.Errorf("找不到引擎可执行文件 %s：%w", c.Bin, err)
+	}
+	return nil
+}
+
+func (c *Client) run(ctx context.Context, args ...string) (stdout, stderr string, err error) {
+	if err := c.exists(); err != nil {
+		return "", "", err
+	}
+	cmd := exec.CommandContext(ctx, c.Bin, args...)
+	var out, er bytes.Buffer
+	cmd.Stdout = &out
+	cmd.Stderr = &er
+	err = cmd.Run()
+	return out.String(), er.String(), err
+}
+
+func (c *Client) Version(ctx context.Context) (string, error) {
+	out, errOut, err := c.run(ctx, "version")
+	if err != nil {
+		return "", fmt.Errorf("引擎 version 失败：%w %s", err, strings.TrimSpace(errOut))
+	}
+	return strings.TrimSpace(out), nil
+}
+
+func (c *Client) NodesList(ctx context.Context) (json.RawMessage, error) {
+	out, errOut, err := c.run(ctx, "nodes", "list", "--json")
+	if err != nil {
+		return nil, fmt.Errorf("列出节点失败：%w %s", err, strings.TrimSpace(errOut))
+	}
+	raw := json.RawMessage(strings.TrimSpace(out))
+	if !json.Valid(raw) {
+		return nil, fmt.Errorf("引擎节点目录不是合法 JSON")
+	}
+	return raw, nil
+}
+
+func (c *Client) NodesDescribe(ctx context.Context, typ string, version int) (json.RawMessage, error) {
+	out, errOut, err := c.run(ctx, "nodes", "describe", typ, "--version", fmt.Sprintf("%d", version), "--json")
+	if err != nil {
+		return nil, fmt.Errorf("读取节点定义失败：%w %s", err, strings.TrimSpace(errOut))
+	}
+	raw := json.RawMessage(strings.TrimSpace(out))
+	if !json.Valid(raw) {
+		return nil, fmt.Errorf("引擎节点定义不是合法 JSON")
+	}
+	return raw, nil
+}
+
+func (c *Client) Validate(ctx context.Context, workflowPath string, allowedDirs ...string) ValidateResult {
+	args := []string{"validate", workflowPath}
+	for _, d := range allowedDirs {
+		args = append(args, "--allowed-dir", d)
+	}
+	out, errOut, err := c.run(ctx, args...)
+	msg := strings.TrimSpace(out + "\n" + errOut)
+	if err != nil {
+		return ValidateResult{OK: false, Message: firstLine(msg), Stderr: errOut}
+	}
+	return ValidateResult{OK: true, Message: firstLine(msg)}
+}
+
+func firstLine(s string) string {
+	s = strings.TrimSpace(s)
+	if i := strings.IndexByte(s, '\n'); i >= 0 {
+		return strings.TrimSpace(s[:i])
+	}
+	return s
+}
+
+// Command builds an etl run command. The caller owns process lifecycle and cancellation.
+func (c *Client) RunCommand(ctx context.Context, workflowPath, workspace string, allowedDirs []string, extra ...string) (*exec.Cmd, error) {
+	if err := c.exists(); err != nil {
+		return nil, err
+	}
+	args := []string{"run", workflowPath, "--workspace", workspace}
+	for _, d := range allowedDirs {
+		args = append(args, "--allowed-dir", d)
+	}
+	args = append(args, extra...)
+	return exec.CommandContext(ctx, c.Bin, args...), nil
+}
+
+func Ping(bin string) string {
+	if bin == "" {
+		return "unconfigured"
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 4*time.Second)
+	defer cancel()
+	c := &Client{Bin: bin}
+	if _, err := c.Version(ctx); err != nil {
+		return "error: " + err.Error()
+	}
+	return "ok"
+}

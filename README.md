@@ -16,7 +16,33 @@
 
 详细结论见 [`docs/reports/frontend-tech-verification.md`](docs/reports/frontend-tech-verification.md)。
 
+## 仓库结构
+
+- `openapi/openapi.yaml`：Studio API 契约（先定义，后实现）。
+- `server/`：Go + Gin 平台服务、MySQL 迁移、Worker（调用 ETL Engine CLI）。
+- `web/`：Vue 3 前端。M7 之前为技术验证骨架；从 M8 起对接真实 API。
+- `scripts/start-mysql.sh`：启动本机专用 MySQL 8.0（127.0.0.1:13306）。
+
 ## 本地运行
+
+### Server（M7）
+
+需要本机 MySQL（推荐使用仓库脚本拉起专用实例）和已构建的 ETL Engine 可执行文件。
+
+```bash
+./scripts/start-mysql.sh
+export STUDIO_ENGINE_BIN=/tmp/etl-engine   # 或 etl-engine 仓库构建产物
+export STUDIO_BOOTSTRAP_PASSWORD=change-me
+export STUDIO_DATA_DIR=.local/data
+go test ./server/internal/api/
+go run ./server/cmd/studio                 # 默认 127.0.0.1:8788
+```
+
+环境变量示例见 `.env.example`。默认加工路径仍面向可视化表单；服务端只代理引擎，前端不直连 MySQL、ClickHouse 或对象存储。
+
+### 前端验证夹具
+
+
 
 需要 Node 20.19.x 与 pnpm。先启动夹具，再启动前端：
 

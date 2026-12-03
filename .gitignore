@@ -35,3 +35,12 @@ Thumbs.db
 .idea/
 .vscode/*
 !.vscode/extensions.json
+
+# Local MySQL datadir and runtime
+.local/
+
+
+# Go build
+/etl-studio
+/server/etl-studio
+*.exe

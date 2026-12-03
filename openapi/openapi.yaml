@@ -1,0 +1,670 @@
+openapi: 3.0.3
+info:
+  title: ETL Studio API
+  description: |
+    M7 契约。前端只通过本 API 访问元数据、预览与运行控制，不直连 MySQL、ClickHouse 或对象存储。
+    凭证不会在查询连接接口中回传。默认加工路径面向表单与字段选择；SQL 属于高级能力。
+  version: 0.1.0-m7
+servers:
+  - url: /api/v1
+tags:
+  - name: auth
+  - name: nodes
+  - name: projects
+  - name: files
+  - name: workflows
+  - name: runs
+  - name: health
+paths:
+  /health:
+    get:
+      tags: [health]
+      summary: 健康检查
+      operationId: getHealth
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Health"
+  /auth/login:
+    post:
+      tags: [auth]
+      summary: 登录并颁发会话
+      operationId: login
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginRequest"
+      responses:
+        "200":
+          description: 登录成功
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LoginResponse"
+        "401":
+          $ref: "#/components/responses/Error"
+  /auth/logout:
+    post:
+      tags: [auth]
+      summary: 注销当前会话
+      operationId: logout
+      security: [{bearerAuth: []}]
+      responses:
+        "204":
+          description: 已注销
+  /auth/me:
+    get:
+      tags: [auth]
+      summary: 当前用户
+      operationId: getMe
+      security: [{bearerAuth: []}]
+      responses:
+        "200":
+          description: 当前用户
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+        "401":
+          $ref: "#/components/responses/Error"
+  /nodes:
+    get:
+      tags: [nodes]
+      summary: 引擎节点目录（含中文名称、端口、UI hints）
+      operationId: listNodes
+      security: [{bearerAuth: []}]
+      responses:
+        "200":
+          description: 节点目录
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      additionalProperties: true
+        "401":
+          $ref: "#/components/responses/Error"
+  /nodes/{type}/versions/{version}:
+    get:
+      tags: [nodes]
+      summary: 节点定义与 JSON Schema
+      operationId: getNode
+      security: [{bearerAuth: []}]
+      parameters:
+        - $ref: "#/components/parameters/NodeType"
+        - $ref: "#/components/parameters/NodeVersion"
+      responses:
+        "200":
+          description: 节点定义
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "404":
+          $ref: "#/components/responses/Error"
+  /projects:
+    get:
+      tags: [projects]
+      summary: 当前用户可见项目
+      operationId: listProjects
+      security: [{bearerAuth: []}]
+      responses:
+        "200":
+          description: 项目列表
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProjectList"
+    post:
+      tags: [projects]
+      summary: 创建项目（创建人为 owner）
+      operationId: createProject
+      security: [{bearerAuth: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateProjectRequest"
+      responses:
+        "201":
+          description: 已创建
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Project"
+        "401":
+          $ref: "#/components/responses/Error"
+  /projects/{projectId}:
+    get:
+      tags: [projects]
+      summary: 项目详情
+      operationId: getProject
+      security: [{bearerAuth: []}]
+      parameters:
+        - $ref: "#/components/parameters/ProjectId"
+      responses:
+        "200":
+          description: 项目
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Project"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+  /projects/{projectId}/files:
+    get:
+      tags: [files]
+      summary: 列出项目文件
+      operationId: listFiles
+      security: [{bearerAuth: []}]
+      parameters:
+        - $ref: "#/components/parameters/ProjectId"
+      responses:
+        "200":
+          description: 文件列表
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FileList"
+    post:
+      tags: [files]
+      summary: 上传或覆盖项目文件（相对路径，不能逃逸）
+      operationId: putFile
+      security: [{bearerAuth: []}]
+      parameters:
+        - $ref: "#/components/parameters/ProjectId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PutFileRequest"
+      responses:
+        "201":
+          description: 已保存
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FileItem"
+  /projects/{projectId}/workflows:
+    get:
+      tags: [workflows]
+      summary: 列出项目工作流
+      operationId: listWorkflows
+      security: [{bearerAuth: []}]
+      parameters:
+        - $ref: "#/components/parameters/ProjectId"
+      responses:
+        "200":
+          description: 工作流列表
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WorkflowList"
+    post:
+      tags: [workflows]
+      summary: 创建空草稿工作流
+      operationId: createWorkflow
+      security: [{bearerAuth: []}]
+      parameters:
+        - $ref: "#/components/parameters/ProjectId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateWorkflowRequest"
+      responses:
+        "201":
+          description: 已创建
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Workflow"
+  /projects/{projectId}/workflows/import:
+    post:
+      tags: [workflows]
+      summary: 导入引擎工作流 JSON 为草稿
+      operationId: importWorkflow
+      security: [{bearerAuth: []}]
+      parameters:
+        - $ref: "#/components/parameters/ProjectId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ImportWorkflowRequest"
+      responses:
+        "201":
+          description: 已导入
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Workflow"
+  /workflows/{workflowId}:
+    get:
+      tags: [workflows]
+      summary: 工作流摘要
+      operationId: getWorkflow
+      security: [{bearerAuth: []}]
+      parameters:
+        - $ref: "#/components/parameters/WorkflowId"
+      responses:
+        "200":
+          description: 工作流
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Workflow"
+        "403":
+          $ref: "#/components/responses/Error"
+  /workflows/{workflowId}/draft:
+    get:
+      tags: [workflows]
+      summary: 读取草稿
+      operationId: getDraft
+      security: [{bearerAuth: []}]
+      parameters:
+        - $ref: "#/components/parameters/WorkflowId"
+      responses:
+        "200":
+          description: 草稿
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Draft"
+    put:
+      tags: [workflows]
+      summary: 更新草稿（乐观锁 revision）
+      operationId: putDraft
+      security: [{bearerAuth: []}]
+      parameters:
+        - $ref: "#/components/parameters/WorkflowId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PutDraftRequest"
+      responses:
+        "200":
+          description: 已更新
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Draft"
+        "409":
+          $ref: "#/components/responses/Error"
+  /workflows/{workflowId}/validate:
+    post:
+      tags: [workflows]
+      summary: 用引擎校验当前草稿
+      operationId: validateWorkflow
+      security: [{bearerAuth: []}]
+      parameters:
+        - $ref: "#/components/parameters/WorkflowId"
+      responses:
+        "200":
+          description: 校验结果
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ValidateResult"
+  /workflows/{workflowId}/publish:
+    post:
+      tags: [workflows]
+      summary: 将当前草稿发布为不可变版本
+      operationId: publishWorkflow
+      security: [{bearerAuth: []}]
+      parameters:
+        - $ref: "#/components/parameters/WorkflowId"
+      responses:
+        "201":
+          description: 新版本
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WorkflowVersion"
+  /workflows/{workflowId}/versions:
+    get:
+      tags: [workflows]
+      summary: 已发布及执行快照版本
+      operationId: listVersions
+      security: [{bearerAuth: []}]
+      parameters:
+        - $ref: "#/components/parameters/WorkflowId"
+      responses:
+        "200":
+          description: 版本列表
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VersionList"
+  /workflows/{workflowId}/runs:
+    post:
+      tags: [runs]
+      summary: 发起执行（绑定不可变版本或为草稿生成执行快照）
+      operationId: createRun
+      security: [{bearerAuth: []}]
+      parameters:
+        - $ref: "#/components/parameters/WorkflowId"
+        - in: header
+          name: Idempotency-Key
+          schema: {type: string}
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateRunRequest"
+      responses:
+        "201":
+          description: 已接受运行
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Run"
+        "409":
+          $ref: "#/components/responses/Error"
+  /runs/{runId}:
+    get:
+      tags: [runs]
+      summary: 运行快照与状态
+      operationId: getRun
+      security: [{bearerAuth: []}]
+      parameters:
+        - $ref: "#/components/parameters/RunId"
+      responses:
+        "200":
+          description: 运行
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Run"
+        "403":
+          $ref: "#/components/responses/Error"
+  /runs/{runId}/events:
+    get:
+      tags: [runs]
+      summary: 运行事件（SSE 或 JSON 快照）
+      operationId: getRunEvents
+      security: [{bearerAuth: []}]
+      parameters:
+        - $ref: "#/components/parameters/RunId"
+        - in: query
+          name: after_sequence
+          schema: {type: integer, minimum: 0}
+        - in: query
+          name: format
+          schema: {type: string, enum: [sse, json], default: sse}
+      responses:
+        "200":
+          description: 事件流或快照
+  /runs/{runId}/artifacts:
+    get:
+      tags: [runs]
+      summary: 产物索引（不含文件正文）
+      operationId: listArtifacts
+      security: [{bearerAuth: []}]
+      parameters:
+        - $ref: "#/components/parameters/RunId"
+      responses:
+        "200":
+          description: 产物索引
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ArtifactList"
+  /runs/{runId}/cancel:
+    post:
+      tags: [runs]
+      summary: 取消运行
+      operationId: cancelRun
+      security: [{bearerAuth: []}]
+      parameters:
+        - $ref: "#/components/parameters/RunId"
+      responses:
+        "200":
+          description: 已请求取消
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Run"
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+  parameters:
+    ProjectId:
+      name: projectId
+      in: path
+      required: true
+      schema: {type: string}
+    WorkflowId:
+      name: workflowId
+      in: path
+      required: true
+      schema: {type: string}
+    RunId:
+      name: runId
+      in: path
+      required: true
+      schema: {type: string}
+    NodeType:
+      name: type
+      in: path
+      required: true
+      schema: {type: string}
+    NodeVersion:
+      name: version
+      in: path
+      required: true
+      schema: {type: integer, minimum: 1}
+  responses:
+    Error:
+      description: 错误
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+  schemas:
+    Error:
+      type: object
+      required: [code, message, request_id]
+      properties:
+        code: {type: string}
+        message: {type: string, description: 中文说明}
+        request_id: {type: string}
+    Health:
+      type: object
+      properties:
+        status: {type: string}
+        version: {type: string}
+        mysql: {type: string}
+        engine: {type: string}
+    LoginRequest:
+      type: object
+      required: [username, password]
+      properties:
+        username: {type: string}
+        password: {type: string, format: password}
+    LoginResponse:
+      type: object
+      required: [token, user]
+      properties:
+        token: {type: string}
+        user: {$ref: "#/components/schemas/User"}
+    User:
+      type: object
+      properties:
+        id: {type: string}
+        username: {type: string}
+    Project:
+      type: object
+      properties:
+        id: {type: string}
+        name: {type: string}
+        owner_id: {type: string}
+        role: {type: string, description: 当前用户在项目中的角色}
+        created_at: {type: string, format: date-time}
+    ProjectList:
+      type: object
+      properties:
+        items:
+          type: array
+          items: {$ref: "#/components/schemas/Project"}
+    CreateProjectRequest:
+      type: object
+      required: [name]
+      properties:
+        name: {type: string}
+    PutFileRequest:
+      type: object
+      required: [path, content]
+      properties:
+        path: {type: string, example: data/orders.csv}
+        content: {type: string, description: UTF-8 文本，或 base64（当 encoding=base64）}
+        encoding: {type: string, enum: [utf8, base64], default: utf8}
+    FileItem:
+      type: object
+      properties:
+        path: {type: string}
+        size: {type: integer, format: int64}
+        updated_at: {type: string, format: date-time}
+    FileList:
+      type: object
+      properties:
+        items:
+          type: array
+          items: {$ref: "#/components/schemas/FileItem"}
+    CreateWorkflowRequest:
+      type: object
+      required: [name]
+      properties:
+        name: {type: string}
+    ImportWorkflowRequest:
+      type: object
+      required: [definition]
+      properties:
+        name: {type: string}
+        definition:
+          type: object
+          additionalProperties: true
+          description: 引擎工作流 JSON
+        layout:
+          type: object
+          additionalProperties: true
+          description: 画布布局，不进入执行协议
+    Workflow:
+      type: object
+      properties:
+        id: {type: string}
+        project_id: {type: string}
+        name: {type: string}
+        draft_revision: {type: integer}
+        published_version_id: {type: string, nullable: true}
+        created_at: {type: string, format: date-time}
+    WorkflowList:
+      type: object
+      properties:
+        items:
+          type: array
+          items: {$ref: "#/components/schemas/Workflow"}
+    Draft:
+      type: object
+      properties:
+        workflow_id: {type: string}
+        revision: {type: integer}
+        definition: {type: object, additionalProperties: true}
+        layout: {type: object, additionalProperties: true, nullable: true}
+        updated_at: {type: string, format: date-time}
+    PutDraftRequest:
+      type: object
+      required: [revision, definition]
+      properties:
+        revision: {type: integer, description: 当前已读到的修订号}
+        definition: {type: object, additionalProperties: true}
+        layout: {type: object, additionalProperties: true}
+    ValidateResult:
+      type: object
+      properties:
+        ok: {type: boolean}
+        message: {type: string}
+        issues:
+          type: array
+          items: {type: object, additionalProperties: true}
+    WorkflowVersion:
+      type: object
+      properties:
+        id: {type: string}
+        workflow_id: {type: string}
+        version: {type: integer}
+        kind: {type: string, enum: [published, snapshot]}
+        hash: {type: string}
+        created_at: {type: string, format: date-time}
+    VersionList:
+      type: object
+      properties:
+        items:
+          type: array
+          items: {$ref: "#/components/schemas/WorkflowVersion"}
+    CreateRunRequest:
+      type: object
+      properties:
+        version_id: {type: string, description: 指定已发布版本；缺省时对草稿生成执行快照}
+        from_draft: {type: boolean, default: true}
+    Run:
+      type: object
+      properties:
+        id: {type: string}
+        engine_run_id: {type: string}
+        workflow_id: {type: string}
+        workflow_version_id: {type: string}
+        parent_run_id: {type: string, nullable: true}
+        status: {type: string}
+        error: {type: string, nullable: true}
+        started_at: {type: string, format: date-time, nullable: true}
+        finished_at: {type: string, format: date-time, nullable: true}
+        nodes:
+          type: array
+          items: {$ref: "#/components/schemas/RunNode"}
+    RunNode:
+      type: object
+      properties:
+        node_id: {type: string}
+        type: {type: string}
+        status: {type: string}
+        row_count: {type: integer, format: int64, nullable: true}
+        error: {type: string, nullable: true}
+    ArtifactList:
+      type: object
+      properties:
+        items:
+          type: array
+          items: {$ref: "#/components/schemas/Artifact"}
+    Artifact:
+      type: object
+      properties:
+        node_id: {type: string}
+        port: {type: string}
+        uri: {type: string}
+        checksum: {type: string}
+        state: {type: string}
+        size: {type: integer, format: int64, nullable: true}
+        row_count: {type: integer, format: int64, nullable: true}
