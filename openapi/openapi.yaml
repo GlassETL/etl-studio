@@ -17,6 +17,7 @@ tags:
   - name: connections
   - name: datasets
   - name: schedules
+  - name: governance
   - name: health
 paths:
   /health:
@@ -839,6 +840,38 @@ paths:
         - {name: userId, in: path, required: true, schema: {type: string}}
       responses:
         "200": {description: 已移除}
+
+  /projects/{projectId}/lineage:
+    get:
+      tags: [governance]
+      summary: 项目资产血缘（工作流、数据集、文件、绑定与发布）
+      operationId: projectLineage
+      security: [{bearerAuth: []}]
+      parameters: [{$ref: "#/components/parameters/ProjectId"}]
+      responses:
+        "200": {description: 血缘图}
+
+  /projects/{projectId}/impact:
+    get:
+      tags: [governance]
+      summary: 指定资产的上下游影响分析
+      operationId: assetImpact
+      security: [{bearerAuth: []}]
+      parameters:
+        - {$ref: "#/components/parameters/ProjectId"}
+        - {name: kind, in: query, required: true, schema: {type: string}}
+        - {name: id, in: query, required: true, schema: {type: string}}
+      responses:
+        "200": {description: 影响分析}
+
+  /integrations/openmetadata:
+    get:
+      tags: [governance]
+      summary: OpenMetadata 可选集成状态；未配置时核心血缘仍可用
+      operationId: openMetadataStatus
+      security: [{bearerAuth: []}]
+      responses:
+        "200": {description: 集成状态}
 
   /projects/{projectId}/audit:
     get:

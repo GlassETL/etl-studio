@@ -51,6 +51,7 @@ async function logout(): Promise<void> {
         <el-menu-item index="/runs">运行中心</el-menu-item>
         <el-menu-item index="/schedules" data-testid="nav-schedules">调度</el-menu-item>
         <el-menu-item index="/members" data-testid="nav-members">成员与审计</el-menu-item>
+        <el-menu-item index="/lineage" data-testid="nav-lineage">数据血缘</el-menu-item>
       </el-menu>
       <div class="right">
         <el-select

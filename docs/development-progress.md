@@ -52,6 +52,10 @@
 
 已完成并通过验收（2026-12-03 19:11 Asia/Shanghai）。报告见 [m15-collaboration.md](reports/m15-collaboration.md)。
 
+## M16 数据治理
+
+已完成并通过验收（2026-12-03 19:14 Asia/Shanghai）。报告见 [m16-governance.md](reports/m16-governance.md)。
+
 ## 后续
 
-M16 数据治理（资产依赖图、影响分析、可选 OpenMetadata；跨工作流血缘可查；未知字段映射明确；集成关闭不影响核心功能）。
+M17 生产部署（容器化、备份恢复、资源配额、性能、安全、运维文档；真实端到端回归；压力与故障测试报告；升级/回滚、元数据备份恢复验证）。

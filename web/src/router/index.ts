@@ -20,6 +20,7 @@ const router = createRouter({
         { path: "runs/:id", name: "run-detail", component: () => import("@/views/runs/DetailView.vue") },
         { path: "schedules", name: "schedules", component: () => import("@/views/schedules/ListView.vue") },
         { path: "members", name: "members", component: () => import("@/views/project/MembersView.vue") },
+        { path: "lineage", name: "lineage", component: () => import("@/views/governance/LineageView.vue") },
       ],
     },
   ],
