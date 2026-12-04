@@ -2,7 +2,7 @@ openapi: 3.0.3
 info:
   title: ETL Studio API
   description: |
-    M7 契约。前端只通过本 API 访问元数据、预览与运行控制，不直连 MySQL、ClickHouse 或对象存储。
+    M7 契约。前端只通过本 API 访问元数据、预览与运行控制，不直连 MySQL、ClickHouse 或对象存储。持久化路径包括本地文件、数据集发布、S3 兼容对象存储以及可选的 ClickHouse，彼此并列。
     凭证不会在查询连接接口中回传。默认加工路径面向表单与字段选择；SQL 属于高级能力。
   version: 0.1.0-m7
 servers:
@@ -507,7 +507,7 @@ paths:
               required: [name, type]
               properties:
                 name: {type: string}
-                type: {type: string, enum: [mysql, mongodb, feishu, clickhouse]}
+                type: {type: string, enum: [mysql, mongodb, feishu, clickhouse, s3]}
                 host: {type: string}
                 port: {type: integer}
                 username: {type: string}

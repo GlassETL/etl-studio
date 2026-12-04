@@ -1,4 +1,5 @@
-# 生产镜像：Studio API + Worker（同一进程）。引擎二进制通过卷挂载或后续阶段复制。
+# 生产镜像：Studio API + Worker（同一进程）。引擎二进制通过卷挂载。
+# 运行阶段使用 Debian Trixie，以便挂载在较新 glibc 主机上构建的（含 DuckDB/CGO）引擎可执行文件。
 FROM golang:1.27-bookworm AS build
 WORKDIR /src
 COPY go.mod go.sum ./
@@ -6,13 +7,16 @@ RUN go mod download
 COPY . .
 RUN CGO_ENABLED=0 go build -o /out/studio ./server/cmd/studio
 
-FROM debian:bookworm-slim
-RUN useradd --system --home /var/lib/etl-studio --create-home studio \
- && apt-get update && apt-get install -y --no-install-recommends ca-certificates tzdata \
+FROM debian:trixie-slim
+RUN useradd --system --uid 999 --home /var/lib/etl-studio --create-home studio \
+ && apt-get update && apt-get install -y --no-install-recommends ca-certificates tzdata libstdc++6 \
+ && mkdir -p /var/lib/etl-studio/data \
+ && chown -R studio:studio /var/lib/etl-studio \
  && rm -rf /var/lib/apt/lists/*
 ENV TZ=Asia/Shanghai
+COPY deploy/entrypoint.studio.sh /usr/local/bin/entrypoint.sh
+RUN chmod 755 /usr/local/bin/entrypoint.sh
 COPY --from=build /out/studio /usr/local/bin/studio
-USER studio
 WORKDIR /var/lib/etl-studio
 EXPOSE 8788
-ENTRYPOINT ["/usr/local/bin/studio"]
+ENTRYPOINT ["/usr/local/bin/entrypoint.sh"]

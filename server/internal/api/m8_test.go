@@ -327,7 +327,7 @@ func TestConnectionTypesCatalog(t *testing.T) {
 	for _, it := range out.Items {
 		got[it.Type] = it.TitleZH
 	}
-	for _, typ := range []string{"mysql", "mongodb", "feishu", "clickhouse"} {
+	for _, typ := range []string{"mysql", "mongodb", "feishu", "clickhouse", "s3"} {
 		if got[typ] == "" {
 			t.Fatalf("missing type %s", typ)
 		}

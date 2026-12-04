@@ -1,20 +1,10 @@
 # ETL Studio
 
-企业级自助数据加工平台。本仓库目前只包含 **M7 之前的前端小型技术验证**，不是完整 Studio，也尚未实现 M7 Server。
+企业级自助数据加工平台。M7–M17 已在本仓库落地并通过阶段验收。引擎仓库为独立 CLI（GlassETL/etl-engine，v0.2）。本仓库不修改已发布的引擎协议；引擎未提供的能力不得在前端伪造成功。
 
-引擎仓库 [GlassETL/etl-engine](https://github.com/GlassETL/etl-engine) 目前只完成 M0。本仓库不修改引擎协议或测试，也不把尚未实现的引擎能力（工作流协议、Registry、预览、恢复、真实指标）伪造成功。
+**持久化是多路径并列的一等能力**：本地 Parquet / CSV、版本化数据集发布、S3 兼容对象存储（如 RustFS），以及可选的 ClickHouse。ClickHouse 不是默认、必选或唯一落库方式。前端不直连 MySQL、ClickHouse 或对象存储。
 
-## 当前范围
-
-已验证：
-
-- Vue 3 + TypeScript + Vite + Element Plus Splitter + Vue Flow 多面板布局
-- 动态 JSON Schema 表单（字符串、数字、布尔、枚举、对象、数组、条件必填；不支持的特性明确报错）
-- SSE 断线重连状态机，以及本地夹具服务（事件流、断线、重连、缺口补拉）
-
-未开始：M7 Server、M8–M17 页面、引擎 M1–M6。
-
-详细结论见 [`docs/reports/frontend-tech-verification.md`](docs/reports/frontend-tech-verification.md)。
+早期前端技术验证记录见 [`docs/reports/frontend-tech-verification.md`](docs/reports/frontend-tech-verification.md)。
 
 ## 仓库结构
 

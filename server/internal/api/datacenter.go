@@ -376,7 +376,7 @@ func bindConnection(c *gin.Context) (cfg map[string]any, typ, name string, secre
 		rawCfg = map[string]any{}
 	}
 	// Also accept flattened fields at the top level for simple forms.
-	for _, k := range []string{"host", "port", "username", "password", "database", "app_id", "app_secret", "base_url", "uri"} {
+	for _, k := range []string{"host", "port", "username", "password", "database", "app_id", "app_secret", "base_url", "uri", "endpoint", "region", "bucket", "access_key", "secret_key", "path_style", "use_tls"} {
 		if _, ok := rawCfg[k]; !ok {
 			if v, exists := req[k]; exists {
 				rawCfg[k] = v
@@ -399,7 +399,7 @@ func bindConnection(c *gin.Context) (cfg map[string]any, typ, name string, secre
 
 func isSecretKey(k string) bool {
 	switch k {
-	case "password", "app_secret", "uri", "secret", "token":
+	case "password", "app_secret", "uri", "secret", "token", "access_key", "secret_key":
 		return true
 	default:
 		return false
@@ -459,7 +459,7 @@ func intCfg(m map[string]any, k string, def int) int {
 
 func validConnType(t string) bool {
 	switch t {
-	case "mysql", "mongodb", "feishu", "clickhouse":
+	case "mysql", "mongodb", "feishu", "clickhouse", "s3":
 		return true
 	default:
 		return false
@@ -468,7 +468,7 @@ func validConnType(t string) bool {
 
 func validDatasetType(t string) bool {
 	switch t {
-	case "file.csv", "file.parquet", "file.excel", "file.json", "mysql.table", "mongodb.collection", "feishu.bitable", "feishu.sheet", "etl.published":
+	case "file.csv", "file.parquet", "file.excel", "file.json", "mysql.table", "mongodb.collection", "feishu.bitable", "feishu.sheet", "s3.object", "etl.published":
 		return true
 	default:
 		return false

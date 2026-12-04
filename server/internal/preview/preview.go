@@ -273,12 +273,22 @@ func ConnectionFile(id, typ string, cfg map[string]any, secrets map[string]strin
 	secretEnv := envKey + "_SECRET"
 	entry := map[string]any{"type": typ}
 	for k, v := range cfg {
-		if k == "password" || k == "app_secret" || k == "uri" && looksSecret(fmt.Sprint(v)) {
+		if k == "password" || k == "app_secret" || k == "access_key" || k == "secret_key" || (k == "uri" && looksSecret(fmt.Sprint(v))) {
 			continue
 		}
 		entry[k] = v
 	}
 	var env []string
+	if typ == "s3" || typ == "rustfs" {
+		if ak := secrets["access_key"]; ak != "" {
+			entry["access_key_env"] = envKey + "_ACCESS"
+			env = append(env, envKey+"_ACCESS="+ak)
+		}
+		if sk := secrets["secret_key"]; sk != "" {
+			entry["secret_key_env"] = envKey + "_SECRETKEY"
+			env = append(env, envKey+"_SECRETKEY="+sk)
+		}
+	}
 	if typ == "mongodb" {
 		if uri := secrets["uri"]; uri != "" {
 			entry["uri_env"] = envKey + "_URI"

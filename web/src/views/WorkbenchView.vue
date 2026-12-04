@@ -12,7 +12,7 @@ const session = useSessionStore();
         <el-card shadow="hover"><h3>文件</h3><p>上传 CSV、Excel、Parquet 或 JSON。</p><el-button type="primary" @click="$router.push('/data/files')">打开文件</el-button></el-card>
       </el-col>
       <el-col :span="8">
-        <el-card shadow="hover"><h3>数据连接</h3><p>配置 MySQL、MongoDB、飞书或 ClickHouse。密码不会再次显示。</p><el-button type="primary" @click="$router.push('/data/connections')">打开连接</el-button></el-card>
+        <el-card shadow="hover"><h3>数据连接</h3><p>配置 MySQL、MongoDB、飞书、对象存储（S3 / RustFS）或可选的 ClickHouse。ClickHouse 不是唯一落库方式。密码不会再次显示。</p><el-button type="primary" @click="$router.push('/data/connections')">打开连接</el-button></el-card>
       </el-col>
       <el-col :span="8">
         <el-card shadow="hover"><h3>数据集</h3><p>选择文件或数据表，查看字段并预览行。</p><el-button type="primary" @click="$router.push('/data/datasets')">打开数据集</el-button></el-card>

@@ -38,7 +38,8 @@ export function outputFields(wf: EngineWorkflow, catalog: NodeType[], nodeId: st
     case "source.excel":
     case "source.json":
     case "source.mysql":
-    case "source.mongodb": {
+    case "source.mongodb":
+    case "source.s3": {
       return columnsFromConfig(cfg) ?? [];
     }
     case "transform.filter":

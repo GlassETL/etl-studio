@@ -21,6 +21,13 @@ docker compose -f deploy/docker-compose.yml up --build -d
 
 Compose 为 MySQL / Studio / Web 设置了 CPU 与内存上限。应用层可通过 `STUDIO_MAX_CONCURRENT_RUNS` 限制同一工作流并发运行数（0 表示不额外限制，调度自身仍有重叠策略）。
 
+注意：
+
+- 默认把主机 `127.0.0.1:13306` 映射到容器内 MySQL、`127.0.0.1:8080` 映射到 Nginx。若本机这两个端口已被占用，请直接修改 compose 中的 published 端口；用第二个 compose 文件追加 `ports` 时 Docker Compose 会合并而不是替换，仍会尝试绑定原来的 13306/8080。
+- 首次启动时入口脚本会把 `STUDIO_DATA_DIR` 的属主改为 `studio`（uid 999），避免空数据卷为 root 所有导致无法创建 `secrets/`。
+- 挂载的 `etl` 引擎含 CGO/DuckDB，必须与运行镜像的 glibc/libstdc++ 匹配。`Dockerfile.studio` 运行阶段使用 Debian Trixie 并安装 `libstdc++6`。在较新主机上编译的引擎不要挂进旧版 Bookworm 容器。
+- ClickHouse 不是默认或唯一落库方式。发布数据集、本地 Parquet/CSV、S3 兼容对象存储（如 RustFS）与可选的 ClickHouse 是并列路径。
+
 ## 备份与恢复
 
 元数据：

@@ -249,9 +249,7 @@ func (r *Runner) ingestReport(ctx context.Context, runID, path string) {
 	if rep.Error != nil && rep.Error.Message != "" {
 		fields["error"] = rep.Error.Message
 	}
-	if len(fields) > 0 {
-		_ = r.Store.UpdateRun(ctx, runID, fields)
-	}
+	var nodes []store.RunNode
 	for id, n := range rep.Nodes {
 		nid := n.NodeID
 		if nid == "" {
@@ -259,18 +257,28 @@ func (r *Runner) ingestReport(ctx context.Context, runID, path string) {
 		}
 		var typ *string
 		if n.Type != "" {
-			t := n.Type
-			typ = &t
+			tt := n.Type
+			typ = &tt
 		}
 		var errMsg *string
 		if n.Error != nil && n.Error.Message != "" {
 			m := n.Error.Message
 			errMsg = &m
 		}
-		_ = r.Store.UpsertRunNode(ctx, runID, store.RunNode{
+		nodes = append(nodes, store.RunNode{
 			NodeID: nid, Type: typ, Status: n.Status, RowCount: n.RowCount, Error: errMsg,
 			StartedAt: n.StartedAt, FinishedAt: n.FinishedAt,
 		})
+	}
+	// Persist node statuses before flipping the run to a terminal state so
+	// clients never observe failed/succeeded with an incomplete node map.
+	if err := r.Store.ApplyEngineReport(ctx, runID, fields, nodes); err != nil {
+		for _, n := range nodes {
+			_ = r.Store.UpsertRunNode(ctx, runID, n)
+		}
+		if len(fields) > 0 {
+			_ = r.Store.UpdateRun(ctx, runID, fields)
+		}
 	}
 }
 

@@ -671,6 +671,36 @@ func (s *Store) UpsertRunNode(ctx context.Context, runID string, n RunNode) erro
 	return err
 }
 
+func (s *Store) ApplyEngineReport(ctx context.Context, runID string, fields map[string]any, nodes []RunNode) error {
+	tx, err := s.DB.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = tx.Rollback() }()
+	for _, n := range nodes {
+		if _, err := tx.ExecContext(ctx, `
+		INSERT INTO run_nodes (run_id, node_id, type, status, row_count, error, started_at, finished_at)
+		VALUES (?,?,?,?,?,?,?,?)
+		ON DUPLICATE KEY UPDATE type=VALUES(type), status=VALUES(status), row_count=VALUES(row_count), error=VALUES(error), started_at=VALUES(started_at), finished_at=VALUES(finished_at)`,
+			runID, n.NodeID, n.Type, n.Status, n.RowCount, n.Error, n.StartedAt, n.FinishedAt); err != nil {
+			return err
+		}
+	}
+	if len(fields) > 0 {
+		var sets []string
+		var args []any
+		for k, v := range fields {
+			sets = append(sets, k+"=?")
+			args = append(args, v)
+		}
+		args = append(args, runID)
+		if _, err := tx.ExecContext(ctx, `UPDATE runs SET `+strings.Join(sets, ", ")+` WHERE id=?`, args...); err != nil {
+			return err
+		}
+	}
+	return tx.Commit()
+}
+
 func (s *Store) InsertEvent(ctx context.Context, runID string, seq int64, payload []byte) error {
 	_, err := s.DB.ExecContext(ctx, `INSERT IGNORE INTO run_events (run_id, sequence, payload, created_at) VALUES (?,?,?,?)`,
 		runID, seq, payload, time.Now())
